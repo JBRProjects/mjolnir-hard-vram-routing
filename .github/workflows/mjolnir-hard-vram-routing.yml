@@ -32,6 +32,7 @@ jobs:
           scoring/extract.py
           scoring/exec_tests.py
           scoring/score.py
+          scoring/judge.py
           router/heuristic.py
           router/cascade.py
           router/learned.py
@@ -141,4 +142,33 @@ jobs:
           assert snap['mode'] == 'mock' and snap['prompts'] == 12, snap
           assert 'on-policy cascade (+ measured switch)' in snap['policies'], snap['policies']
           print('on-policy cascade mock pipeline OK')
+          EOF
+
+      - name: Mock judge pipeline (chat-compatible client, no GPU, no API)
+        run: |
+          python scoring/score.py --in harness/oracle_smoke_v2.jsonl \
+            --out scoring/scores_v2_judge_mock.jsonl --metric v2 \
+            --judge-kind mock --judge-mode all --judge-max 12 \
+            --judge-cache scoring/judge_calls_smoke.jsonl \
+            --judge-report analysis/judge_report_smoke.json
+          python - <<'EOF'
+          import json, pathlib
+          rows = [json.loads(l) for l in pathlib.Path('scoring/scores_v2_judge_mock.jsonl').read_text().splitlines() if l.strip()]
+          assert len(rows) == 180, len(rows)
+          judged = sum(1 for r in rows for t in r['tiers'].values() if 'judge' in t)
+          assert judged > 0, 'no judge verdicts recorded'
+          snap = json.loads(pathlib.Path('analysis/judge_report_smoke.json').read_text())
+          assert snap['kind'] == 'mock', snap
+          assert snap['agreement']['judged'] == judged, snap
+          cache = [json.loads(l) for l in pathlib.Path('scoring/judge_calls_smoke.jsonl').read_text().splitlines() if l.strip()]
+          assert cache and all('verdict' in c and 'key' in c for c in cache)
+          # a second run from the cache alone must reproduce the verdicts
+          python_rerun = __import__('subprocess').run([
+              'python', 'scoring/score.py', '--in', 'harness/oracle_smoke_v2.jsonl',
+              '--out', 'scoring/scores_v2_judge_offline.jsonl', '--metric', 'v2',
+              '--judge-kind', 'mock', '--judge-mode', 'all', '--judge-max', '12',
+              '--judge-cache', 'scoring/judge_calls_smoke.jsonl', '--judge-offline'],
+              capture_output=True, text=True)
+          assert python_rerun.returncode == 0, python_rerun.stderr[-800:]
+          print('mock judge pipeline OK')
           EOF

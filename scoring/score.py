@@ -14,20 +14,34 @@ METRIC v2 (default) — format-neutral, capability-revealing (cycle 2):
 METRIC legacy (`--metric legacy`) keeps the frozen cycle-1 metric so the two
 metrics can be compared on the same oracle data (see RESULTS.md cycle 2).
 
-Optional judge scoring (--judge-url) grades the tiers that DISAGREE under the
-primary metric with ultra acting as the judge; connection failures degrade to
-judge=null and never abort scoring.
+Optional judge scoring grades tiers and reports agreement/kappa against the
+primary metric. Three judge backends (scoring/judge.py):
+
+  --judge-kind chat       local tier's /v1/chat/completions (chat template,
+                          so a strict YES/NO instruction is followed)
+  --judge-kind api        external OpenAI-compatible grader; key read from
+                          the env var named by --judge-key-env
+  --judge-kind completion legacy cycle-2 /completion path (negative result)
+
+Reply caching (--judge-cache scoring/judge_calls.jsonl) makes a run reproducible
+and --judge-offline re-scores from the cache with no calls. Judge verdicts are
+written as `entry["judge"]` (secondary), never overwriting the primary quality.
 
 Usage:
   python scoring/score.py --in harness/oracle.jsonl --out scoring/scores.jsonl
-  python scoring/score.py --in harness/oracle.jsonl --out scoring/scores.jsonl \
-      --judge-url http://127.0.0.1:8082 --judge-max 60
+  python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores_v2_judge_chat.jsonl \
+      --judge-url http://127.0.0.1:8080 --judge-kind chat --judge-mode all \
+      --judge-max 60 --judge-cache scoring/judge_calls.jsonl \
+      --judge-report analysis/judge_report.json
+  python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores_v2_judge_api.jsonl \
+      --judge-kind api --judge-model gpt-4.1-mini --judge-mode all --judge-max 60
 """
-import argparse, json, pathlib, ast, re, sys
+import argparse, json, os, pathlib, ast, re, sys
 
 BASE = pathlib.Path(__file__).parent.parent
 sys.path.insert(0, str(BASE))
 from router.cascade import confidence_proxy
+from scoring import judge
 from scoring.extract import (answer_match, extract_answer, extract_code,
                               normalize_answer, repair_code, trim_continuation)
 from scoring.exec_tests import score_code_exec
@@ -334,16 +348,59 @@ def main():
                          "all = judge every tier (metric validation against a judge)")
     ap.add_argument("--judge-max-chars", type=int, default=1500,
                     help="max characters of the candidate answer sent to the judge (shorter = faster)")
+    ap.add_argument("--judge-kind", choices=["chat", "api", "completion", "mock"], default="chat",
+                    help="chat = local tier /v1/chat/completions (chat template, follows instructions); "
+                         "api = external OpenAI-compatible grader; completion = legacy cycle-2 path; "
+                         "mock = deterministic offline pipeline check")
+    ap.add_argument("--judge-api-base", default="https://api.openai.com/v1",
+                    help="base URL for --judge-kind api (OpenAI-compatible)")
+    ap.add_argument("--judge-model", default="", help="model name for chat/api (chat default: jve)")
+    ap.add_argument("--judge-key-env", default="MJOLNIR_JUDGE_API_KEY",
+                    help="environment variable holding the external grader API key")
+    ap.add_argument("--judge-max-tokens", type=int, default=24,
+                    help="token budget for a chat/api verdict")
+    ap.add_argument("--judge-timeout", type=int, default=120)
+    ap.add_argument("--judge-cache", default="", help="JSONL cache of raw judge replies (reproducible/offline)")
+    ap.add_argument("--judge-offline", action="store_true",
+                    help="with --judge-cache: use cached replies only, never call a judge")
+    ap.add_argument("--judge-report", default="", help="write agreement/kappa and call stats to this JSON file")
     args = ap.parse_args()
     rows = [json.loads(l) for l in pathlib.Path(args.inp).read_text(encoding="utf-8").splitlines() if l.strip()]
     if args.gold:
         n = apply_gold(rows, args.gold)
         print(f"[gold] attached gold to {n}/{len(rows)} rows from {args.gold}")
-    judged = {}
-    if args.judge_url:
-        judged, n_calls = run_judge(rows, args.judge_url, args.judge_max, args.judge_tasks,
-                                    args.judge_mode, args.judge_max_chars)
-        print(f"[judge] {n_calls} calls completed ({len(judged)} prompts judged, mode={args.judge_mode})")
+    judged, judge_meta = {}, {}
+    if args.judge_kind == "completion":
+        # Legacy cycle-2 path, kept to reproduce the negative result.
+        if args.judge_url:
+            judged, n_calls = run_judge(rows, args.judge_url, args.judge_max, args.judge_tasks,
+                                        args.judge_mode, args.judge_max_chars)
+            judge_meta = {"kind": "completion", "calls": n_calls}
+            print(f"[judge] {n_calls} calls completed ({len(judged)} prompts judged, mode={args.judge_mode})")
+    elif args.judge_kind in ("chat", "api", "mock") and (
+            args.judge_url or args.judge_kind in ("api", "mock")):
+        if args.judge_kind == "chat":
+            client = judge.ChatJudge(args.judge_url or "http://127.0.0.1:8080",
+                                     model=args.judge_model or "jve",
+                                     max_tokens=args.judge_max_tokens,
+                                     timeout=args.judge_timeout)
+        elif args.judge_kind == "api":
+            key = os.environ.get(args.judge_key_env)
+            if not key:
+                print(f"[judge] no API key in ${args.judge_key_env}; "
+                      "set it or use --judge-kind chat/mock", file=sys.stderr)
+                return 1
+            client = judge.ApiJudge(args.judge_api_base, args.judge_model or "gpt-4.1-mini",
+                                    key, args.judge_max_tokens, args.judge_timeout)
+        else:
+            client = judge.MockJudge()
+        cache = judge.JudgeCache(args.judge_cache) if args.judge_cache else None
+        judged, judge_meta = judge.run_judge_chat(
+            rows, client, args.judge_max, args.judge_tasks, args.judge_mode,
+            args.judge_max_chars, cache, args.judge_offline)
+        if cache:
+            cache.save()
+        print(f"[judge] {judge_meta} ({len(judged)} prompts judged, mode={args.judge_mode})")
     out = []
     for r in rows:
         scored = {"id": r["id"], "task": r["task"], "split": r.get("split", ""),
@@ -383,7 +440,7 @@ def main():
                 else:
                     entry["answer"] = extract_answer(content)[:400]
             # judge overrides only where recorded (secondary metric; primary kept untouched)
-            if args.judge_url and r["id"] in judged and tier in judged[r["id"]]:
+            if r["id"] in judged and tier in judged[r["id"]]:
                 entry["judge"] = judged[r["id"]][tier]
             scored["tiers"][tier] = entry
         # oracle label: cheapest tier achieving max quality (ties -> turbo > vector > ultra)
@@ -403,6 +460,12 @@ def main():
                   f"agreement={ag['agreement']:.3f} kappa={('n/a' if k is None else f'{k:.3f}')}")
             for tier, (a, n) in ag["per_tier"].items():
                 print(f"[judge]   {tier:7s} agreement={a:.3f} (n={n})")
+            if args.judge_report:
+                snap = {"judge": judge_meta, "kind": judge_meta.get("kind", ""),
+                        "agreement": ag, "metric": args.metric, "judged_prompts": len(judged)}
+                pathlib.Path(args.judge_report).write_text(
+                    json.dumps(snap, indent=1, sort_keys=True), encoding="utf-8")
+                print(f"wrote {args.judge_report}")
 
 
 if __name__ == "__main__":

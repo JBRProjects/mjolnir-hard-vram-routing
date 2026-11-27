@@ -47,7 +47,11 @@ Reproduction: `powershell -File harness/run_cycle2.ps1` (cycle 2),
 | `scoring/scores.jsonl` | `scoring/score.py --in harness/oracle.jsonl --metric legacy` (cycle-1 metric) |
 | `scoring/scores_v2.jsonl` | `scoring/score.py --in harness/oracle_v2.jsonl --metric v2` (cycle-2 data, metric v2) |
 | `scoring/scores_v2_legacy.jsonl` | cycle-1 completions re-scored under metric v2 with the reconstructed gold (`eval_prompts/legacy_gold.json`) — the metric ablation |
-| `scoring/scores_v2_judge.jsonl` | `scoring/score.py ... --judge-url ... --judge-mode all` (judge validation subset) |
+| `scoring/scores_v2_judge.jsonl` | `scoring/score.py --judge-kind completion ...` (legacy cycle-2 negative result) |
+| `scoring/scores_v2_judge_chat.jsonl` | `--judge-kind chat --judge-mode all` (local tier, chat template applied) |
+| `scoring/scores_v2_judge_api.jsonl` | `--judge-kind api` (external grader; only if an API key is configured) |
+| `scoring/judge_calls.jsonl` | raw judge replies keyed by a hash of the chat messages (`--judge-cache`) |
+| `analysis/judge_report.json` | agreement/kappa and call statistics (`--judge-report`) |
 
 Row format: `{id, task, split, prompt, reference, metric, fn, tests, tiers,
 oracle, best_quality}`; each tier entry holds `{quality, latency_ms, error,

@@ -141,8 +141,29 @@ python analysis/make_plot.py --scores scoring/scores_smoke.jsonl
 
 Unit checks (no GPU, no servers): `python tests/test_mjolnir.py`.
 
-Optional judge-based secondary scoring (SPEC 5, needs a tier up as judge,
-e.g. ultra): `python scoring/score.py --in harness/oracle_v2.jsonl --judge-url http://127.0.0.1:8082 --judge-max 60`.
+Optional judge-based secondary scoring (SPEC 5). The cycle-2 `/completion`
+judge failed; the local tiers' `/v1/chat/completions` endpoint does apply a
+chat template, so a strict YES/NO instruction is followed:
+
+```bash
+# local chat judge (bring a tier up first; turbo is fastest)
+python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores_v2_judge_chat.jsonl \
+    --judge-kind chat --judge-url http://127.0.0.1:8080 --judge-mode all --judge-max 60 \
+    --judge-cache scoring/judge_calls.jsonl --judge-report analysis/judge_report.json
+
+# external OpenAI-compatible grader (key read from $MJOLNIR_JUDGE_API_KEY)
+python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores_v2_judge_api.jsonl \
+    --judge-kind api --judge-model gpt-4.1-mini --judge-mode all --judge-max 60
+
+# reproduce the legacy negative result
+python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores_v2_judge.jsonl \
+    --judge-kind completion --judge-url http://127.0.0.1:8082 --judge-max 60
+```
+
+`--judge-cache` writes raw replies so a run can be re-scored with
+`--judge-offline` and no network/API cost. Agreement and Cohen's kappa against
+the primary metric are printed and written to `--judge-report`. Judge verdicts
+are secondary: the primary quality is never overwritten.
 
 See `SPEC.md` for formalization (tiers, budget B, router, oracle upper bound) and `RESULTS.md` for live numbers.
 

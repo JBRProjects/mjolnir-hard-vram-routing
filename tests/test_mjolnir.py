@@ -17,7 +17,8 @@ sys.path.insert(0, str(BASE))
 from scoring.extract import (answer_match, extract_answer, extract_code,
                               normalize_answer, repair_code, trim_continuation)
 from scoring.exec_tests import run_tests, score_code_exec
-from scoring.score import v2_code, v2_factual, v2_reasoning
+from scoring.score import v2_code, v2_factual, v2_reasoning, judge_agreement
+from scoring import judge
 from router.heuristic import route
 from router.cascade import cascade, cascade_verified, confidence_proxy, gate
 from harness.run_cascade import TierManager, run_prompt, verifier_artifact
@@ -141,6 +142,51 @@ def test_routers():
     check("gate accepts an answer for QA", gate("factual_qa", "Answer: Paris"))
 
 
+def test_judge_clients():
+    print("judge clients (secondary metric)")
+    check("verdict YES", judge.parse_verdict("YES") == "yes")
+    check("verdict NO with prose", judge.parse_verdict("No, the answer is wrong.") == "no")
+    check("verdict markdown", judge.parse_verdict("**NO**") == "no")
+    check("verdict unparsable", judge.parse_verdict("I cannot decide") is None)
+    check("verdict empty", judge.parse_verdict("") is None)
+
+    row = {"id": "j1", "task": "factual_qa", "prompt": "capital of France?",
+           "reference": "Paris", "tiers": {
+               "turbo": {"content": "The answer is Paris.\nHuman: next question",
+                         "quality": 1.0, "error": None},
+               "vector": {"content": "Answer: London.", "quality": 0.0, "error": None}}}
+    msgs = judge.build_messages(row, row["tiers"]["turbo"]["content"], 1500)
+    check("chat messages have system + user", len(msgs) == 2 and msgs[0]["role"] == "system")
+    check("candidate is trimmed before judging",
+          "Paris" in msgs[1]["content"] and "Human: next question" not in msgs[1]["content"])
+    check("expected answer is in the prompt", "Paris" in msgs[1]["content"])
+
+    with tempfile.TemporaryDirectory() as td:
+        p = pathlib.Path(td) / "judge_calls.jsonl"
+        cache = judge.JudgeCache(p)
+        key = judge.cache_key(msgs)
+        cache.put(key, "yes", "YES")
+        cache.save()
+        reloaded = judge.JudgeCache(p)
+        check("judge cache round-trips", reloaded.get(key)["verdict"] == "yes")
+
+        # mode=all judges both tiers; the cache must suppress a second call
+        client = judge.MockJudge()
+        judged, meta = judge.run_judge_chat([row], client, 10, mode="all", cache=reloaded)
+        check("judge walks all tiers", sorted(judged["j1"]) == ["turbo", "vector"])
+        check("cache hit recorded", meta["cached"] >= 1)
+        check("cached verdict is used", judged["j1"]["turbo"] == 1.0)
+
+        offline_judged, offline_meta = judge.run_judge_chat(
+            [row], client, 10, mode="all", cache=reloaded, offline=True)
+        check("offline mode needs no calls", offline_meta["calls"] == 0)
+        check("offline reproduces cached verdicts", offline_judged == judged)
+
+    ag = judge_agreement(
+        [{"id": "x", "tiers": {"turbo": {"quality": 1.0}}}], {"x": {"turbo": 1.0}})
+    check("agreement/kappa on a perfect match", ag["agreement"] == 1.0 and ag["judged"] == 1)
+
+
 def test_onpolicy_cascade():
     print("on-policy cascade harness")
     mgr = TierManager(mock=True, switch_ms={"turbo": 3900.0, "vector": 11260.0, "ultra": 11310.0})
@@ -204,7 +250,8 @@ def test_prompt_set():
 
 def main():
     for t in (test_trim, test_extract_answer, test_extract_code, test_repair_code,
-              test_exec, test_scorer_v2, test_routers, test_onpolicy_cascade, test_prompt_set):
+              test_exec, test_scorer_v2, test_routers, test_judge_clients,
+              test_onpolicy_cascade, test_prompt_set):
         t()
     if FAILS:
         print(f"\n{len(FAILS)} FAILURES: {FAILS}")

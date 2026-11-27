@@ -64,14 +64,19 @@ Metric v2 is defined as a *pipeline* from raw completion to a scalar quality:
    * `factual_qa` / `reasoning`: normalize the extracted answer (case,
      punctuation, articles, units, thousands separators) and compare it to the
      gold answer semantically (exact, numeric equality, or short containment).
-4. **Fall back** to judge scoring (ultra as judge) on the prompts where tiers
-   disagree, as a secondary/robustness metric. *Measured outcome (cycle 2):
-   the tiers cannot serve as judges* - they are completion-style models that
-   continue the instruction instead of obeying it (ultra spends its token
+4. **Fall back** to judge scoring on the prompts where tiers disagree, as a
+   secondary/robustness metric. *Measured outcome (cycle 2): the tiers cannot
+   serve as judges through `/completion`* - they are completion-style models
+   that continue the instruction instead of obeying it (ultra spends its token
    budget on a `<think>` trace, turbo's verdicts contradict its own
-   explanations; agreement with the primary metric 0.543). A judge-based
-   secondary metric therefore needs an external grader, not another local
-   tier - which is a further argument for the execution-based primary metric.
+   explanations; agreement with the primary metric 0.543). The engine's
+   `/v1/chat/completions` endpoint does apply a chat template, so the same
+   tiers can follow a strict YES/NO instruction there (`scoring/judge.py`,
+   `--judge-kind chat`); an external OpenAI-compatible grader is also supported
+   (`--judge-kind api`, key from `MJOLNIR_JUDGE_API_KEY`) for an unbiased check.
+   Raw replies are cached so the validation is reproducible. In either case the
+   judge is secondary — agreement/kappa against the primary metric is what is
+   reported, and the execution/semantic primary score is never overwritten.
 
 Consequences for the formalization: the quality function `q_i(x)` becomes
 *verifiable* rather than stylistic, the oracle label stops collapsing onto the
