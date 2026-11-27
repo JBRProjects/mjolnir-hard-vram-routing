@@ -134,7 +134,8 @@ jobs:
           assert len(rows) == 12, len(rows)
           assert all(r['mode'] == 'mock' for r in rows), 'mock rows must be labelled'
           assert all(r['attempts'] and r['final_tier'] in ('turbo', 'vector', 'ultra') for r in rows)
-          assert all(set(('id', 'latency_ms', 'load_ms', 'accepted', 'quality')) <= set(a) for r in rows for a in r['attempts'])
+          assert all(r.get('id') for r in rows), 'request id missing'
+          assert all(set(('tier', 'latency_ms', 'load_ms', 'accepted', 'quality')) <= set(a) for r in rows for a in r['attempts'])
           assert all(abs(sum(a['latency_ms'] for a in r['attempts']) - r['gen_ms']) < 0.2 for r in rows)
           report = pathlib.Path('analysis/cascade_report_smoke.md').read_text()
           assert 'MOCK DATA' in report and 'on-policy cascade' in report, report[:400]
