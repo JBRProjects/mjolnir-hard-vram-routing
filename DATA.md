@@ -102,6 +102,10 @@ python analysis/verify_results.py --rescore  # also re-run the metric on the
                                              # check it reproduces the committed scores
 ```
 
+When the live on-policy files are present, `verify_results.py` also recomputes
+`analysis/cascade_results.json` from `harness/cascade_onpolicy.jsonl` and fails
+if the published on-policy numbers drift (or if the snapshot says `mock`).
+
 ## Engine logs
 
 `harness/tier_{turbo,vector,ultra}.log` are the raw server logs of the live

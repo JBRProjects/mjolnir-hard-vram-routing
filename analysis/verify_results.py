@@ -85,6 +85,39 @@ def main():
     print(f"results snapshot in sync with the committed data "
           f"({recomputed['prompts']} prompts, {len(recomputed['policies'])} policies)")
 
+    # On-policy cascade snapshot (issue #2), when the live data is present.
+    cascade_rows = BASE / "harness" / "cascade_onpolicy.jsonl"
+    cascade_snap = BASE / "analysis" / "cascade_results.json"
+    if cascade_rows.exists() and cascade_snap.exists():
+        import report_cascade
+        with tempfile.TemporaryDirectory() as td:
+            md = pathlib.Path(td) / "cascade_report.md"
+            js = pathlib.Path(td) / "cascade_results.json"
+            argv = sys.argv
+            sys.argv = ["report_cascade.py", "--onpolicy", str(cascade_rows),
+                        "--scores", args.scores, "--out", str(md), "--json", str(js)]
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    report_cascade.main()
+            finally:
+                sys.argv = argv
+            recomputed_cascade = json.loads(js.read_text(encoding="utf-8"))
+        committed_cascade = json.loads(cascade_snap.read_text(encoding="utf-8"))
+        if committed_cascade.get("mode") != "live":
+            print("on-policy snapshot is not from a live run")
+            return 1
+        problems = list(diff(committed_cascade, recomputed_cascade))
+        if problems:
+            print(f"ON-POLICY SNAPSHOT DRIFT ({len(problems)} differences):")
+            for p in problems[:40]:
+                print("  -", p)
+            return 1
+        print(f"on-policy cascade snapshot in sync "
+              f"({recomputed_cascade['prompts']} prompts, "
+              f"{len(recomputed_cascade['policies'])} policies)")
+    else:
+        print("on-policy cascade snapshot not present (live run not collected yet)")
+
     if args.rescore:
         with tempfile.TemporaryDirectory() as td:
             out = pathlib.Path(td) / "scores.jsonl"
