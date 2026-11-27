@@ -42,6 +42,7 @@ jobs:
           analysis/report_cascade.py
           analysis/tier_table.py
           analysis/verify_results.py
+          analysis/review_baselines.py
           tests/test_mjolnir.py
 
       - name: Unit checks (extraction, execution scoring, routers, eval set)
@@ -58,6 +59,24 @@ jobs:
           assert abs(snap['policies']['oracle']['quality'] - 0.927) < 0.01, snap['policies']['oracle']
           assert abs(snap['policies']['cascade (verified gate)']['quality'] - 0.890) < 0.01, snap['policies']
           print("committed results snapshot OK")
+          EOF
+
+      - name: Missing baselines and bootstrap CIs (committed data only)
+        run: |
+          python analysis/review_baselines.py
+          python - <<'EOF'
+          import json, pathlib
+          snap = json.loads(pathlib.Path('analysis/baselines.json').read_text())
+          assert snap['prompts'] == 54 and snap['n_bootstrap'] == 10000, snap
+          p = snap['policies']
+          assert abs(p['always-ultra']['quality'] - 0.872) < 0.01, p['always-ultra']
+          assert abs(p['verified cascade (+ recorded switch)']['quality'] - 0.890) < 0.01
+          assert abs(p['static task rule (prompt-derived)']['quality'] - 0.872) < 0.01
+          assert len(p['always-ultra']['ci']) == 2 and p['always-ultra']['ci'][0] < p['always-ultra']['ci'][1]
+          lo, hi = snap['paired_cascade_minus_ultra']['ci']
+          assert lo < 0 < hi, snap['paired_cascade_minus_ultra']
+          assert 'Paired bootstrap difference' in pathlib.Path('analysis/baselines.md').read_text()
+          print('baselines and CIs OK')
           EOF
 
       - name: Unit check - legacy metric + routers

@@ -424,6 +424,50 @@ is reproducible offline from the committed cache:
 `--judge-kind chat --judge-cache scoring/judge_calls.jsonl --judge-offline`
 reproduces 29 verdicts, agreement 0.448 and kappa 0.009 with zero calls.
 
+#### 2.6 Missing baselines and uncertainty (review response)
+
+A reviewer asked for the baselines a routing paper owes its readers and for
+uncertainty on a 54-prompt test split. `analysis/review_baselines.py`
+recomputes these from the committed metric-v2 scores only — no new hardware
+data — and writes `analysis/baselines.md` / `analysis/baselines.json`.
+Bootstrap: 10,000 resamples, seed 20261127; floor Q=0.718, ceiling Q=0.927.
+
+| policy | quality (95% CI) | avg cost (ms) | capture (%) |
+|---|---|---|---|
+| random (floor) | 0.718 [0.593, 0.833] | 42016.9 | 0.0% |
+| always-turbo | 0.773 [0.662, 0.880] | 20757.0 | 26.5% |
+| always-vector | 0.407 [0.278, 0.537] | 51597.5 | −147.8% |
+| always-ultra | 0.872 [0.779, 0.954] | 50361.6 | 73.5% |
+| static task rule (metadata labels) | 0.872 [0.779, 0.951] | 41176.0 | 73.5% |
+| static task rule (prompt-derived labels) | 0.872 [0.779, 0.951] | 41176.0 | 73.5% |
+| verified cascade (+ recorded switch) | 0.890 [0.806, 0.963] | 38329.6 | 82.4% |
+| oracle (ceiling) | 0.927 [0.858, 0.981] | 25737.3 | 100.0% |
+
+Two corrections to the framing follow directly:
+
+* **always-ultra is not above the cascade on the held-out split.** Its quality
+  is 0.872 (the reviewer's ~0.90 is the all-180 mean), below the cascade's
+  0.890, and it costs 50.4 s versus 38.3 s. However, the **paired** bootstrap
+  difference (cascade − ultra) is +0.019 with 95% CI [−0.056, +0.093]: the
+  quality advantage is **not established** at n=54. The cost difference is the
+  firmer result.
+* **a static task-type table is a real baseline.** Code/reasoning → ultra,
+  QA → turbo scores 0.872 at 41.2 s, whether the label comes from dataset
+  metadata or from the prompt regexes used by the learned router
+  (`budget_router.prompt_type`, no metadata). The cost-aware router's 0.890
+  is only ~0.019 above it, again inside the CI. "How the router is formulated
+  matters more than its features" should therefore be read as a hypothesis,
+  not a demonstrated effect at this sample size.
+
+Related caveats already noted elsewhere and sharpened by the review: the code
+verifier uses the dataset's own unit tests, so it is not deployable as-is
+(SPEC 6.1 / limitations); `jayvis_server.exe` is dated 2026-11-19, between the
+oracle run (11-11) and the on-policy run (11-27), so the drift normalization
+ratios are partly circular and the engine is a confound; switch timings were
+warm-page-cache, not cold-start; and the 180-item set has no group-aware
+split (62 train-test prompt pairs exceed 0.8 string similarity, mostly shared
+instruction templates).
+
 ## Cycle 1 — tier characterization and first oracle
 
 ### Tier characterization (measured, not simulated)

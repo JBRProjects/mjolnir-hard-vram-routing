@@ -139,6 +139,9 @@ python router/learned.py --scores scoring/scores_smoke.jsonl
 python analysis/make_plot.py --scores scoring/scores_smoke.jsonl
 ```
 
+Missing baselines and bootstrap CIs from the committed scores (no GPU):
+`python analysis/review_baselines.py` → `analysis/baselines.md` / `.json`.
+
 Unit checks (no GPU, no servers): `python tests/test_mjolnir.py`.
 
 Optional judge-based secondary scoring (SPEC 5). The cycle-2 `/completion`

@@ -26,12 +26,16 @@ large (0.718 random vs 0.927 oracle on the held-out split).
 
 The best implementable policy is a cascade gated on a task-specific verifier:
 it captures **82.4% of the oracle gap** at quality 0.890, and a cost-aware
-learned router reaches the same quality for 4.3 s less. We then run the cascade
-*on-policy* on the real hardware, with genuine tier eviction and load costs: it
-chooses the same final tier as the off-policy model on **54/54** held-out
-prompts, at identical quality, confirming the off-policy analysis. Middle-tier
-escalations never succeed — the verifier rejects every attempted vector answer
-— so all escalation traffic goes directly to the largest tier. Finally, we
+learned router reaches the same quality for 4.3 s less. These are modest
+effects at n=54: a paired bootstrap comparison with always-ultra gives a
+quality difference of +0.019 with 95% CI [−0.056, +0.093], so the cost saving
+is the firmer result. We then run the cascade *on-policy* on the real hardware,
+with genuine tier eviction and load costs: under greedy decoding it chooses the
+same final tier as the off-policy model on **54/54** held-out prompts at
+identical quality, which validates determinism and the live cost accounting
+rather than the verifier model. Middle-tier escalations never succeed — the
+verifier rejects every attempted vector answer under this prompting — so all
+escalation traffic goes directly to the largest tier. Finally, we
 explore judge-based verification as a secondary check. A bug in our kappa
 computation is corrected (the reported "undefined" kappa was an artefact), and
 both a completion-style and a chat-templated local judge are found unreliable
@@ -42,9 +46,10 @@ opinion.
 
 ## 1. Motivation
 
-Most efficient-inference work assumes a serving cluster with reversible cost:
-route to a larger model, pay more, scale back afterwards. The deployment we
-study has none of that. The memory budget `B` is fixed and small, the models are
+Much efficient-inference work assumes a serving cluster with reversible cost,
+though not all of it — Hybrid LLM, for example, explicitly considers an
+edge-versus-cloud split. Our deployment is the stricter case: the memory budget
+`B` is fixed and small, the models are
 already on disk, and only a subset can be resident. The interesting question is
 therefore *orchestration*: which heterogeneous local model should answer this
 query when paying for a bigger model also means evicting the current one?
@@ -63,7 +68,8 @@ to measure.
 **LLM cascades.** FrugalGPT (Chen, Zaharia & Zou, 2023/2024) introduced learned
 cheap-to-expensive chains over API models, reporting up to 98% cost reduction at
 matched quality. Mixture-of-Thoughts cascades (Yue et al., 2023) escalate using
-consistency across reasoning representations. Our cascade is similar in shape
+consistency across reasoning representations; AutoMix (Madaan et al., 2023)
+uses self-verification and a POMDP escalation policy. Our cascade is similar in shape
 but different in what it pays: tiers are local models behind one HTTP server
 interface, and escalation requires evicting a resident model and loading the
 next one, a cost we measure directly (3.9 s / 11.3 s / 11.3 s). Our stopping
@@ -73,21 +79,27 @@ consistency.
 
 **Model routing.** RouteLLM (Ong et al., 2024/2025) trains routers from human
 preference data to choose between a strong and a weak model; Hybrid LLM (Ding
-et al., 2024) learns quality-aware routing between local and cloud models. These
+et al., 2024) learns quality-aware routing between local and cloud models;
+RouterBench (Hu et al., 2024) provides a benchmark with oracle and cost–quality
+evaluation for multi-LLM routers. These
 settings assume both models are available at call time. We show that in a
 hard-memory setting the router is also a residency decision, and that a naive
 router built from prompt surface features can be *worse than random* because it
 ignores the measured tier profile. We also find that classifying the hindsight
 oracle tier from seven cheap features captures only 35.3% of the gap, whereas
-modelling per-tier correctness with a cost penalty captures 82.4% — how the
-learned router is formulated matters more than its features.
+modelling per-tier correctness with a cost penalty captures 82.4%. A static
+task-type table captures 73.5%, so the pair model's extra quality (+0.019) is
+consistent with the review's caution that formulation may matter more than
+features, but at n=54 that difference is not statistically established.
 
 **Mixture-of-experts and sparse serving.** Sparse MoE (Shazeer et al., 2017) and
 Switch Transformers (Fedus et al., 2022) route computation *inside* a model,
 with experts selected per token or example. We route *whole models* per query
 under a fixed VRAM ceiling; the tiers are architecturally heterogeneous rather
 than identical experts, and the budget constrains which models are resident at
-all.
+all. LLM in a flash (Alizadeh et al., 2023/2024) studies inference with limited
+memory by streaming weights; we instead keep whole tiers on disk and make
+residency a routing decision.
 
 **Speculative decoding.** Speculative decoding (Leviathan et al., 2023; Chen et
 al., 2023) uses a small drafter and a large verifier at token granularity to cut
@@ -239,6 +251,25 @@ structure. Its frontier (λ = 0, 0.05, 0.1, 0.2, 0.4) traces 50.4k ms / 0.872 �
 37.0k ms / 0.872 → 30.7k ms / 0.890 → 23.5k ms / 0.773 → 20.8k ms / 0.773;
 the selected point reaches ~96% of oracle quality for ~1.2× oracle cost.
 
+#### Missing baselines and uncertainty
+
+`analysis/review_baselines.py` recomputes the baselines a routing paper owes its
+readers, from the committed scores only, with 10,000 bootstrap resamples
+(seed 20261127). Floor Q=0.718, ceiling Q=0.927.
+
+| policy | quality (95% CI) | avg cost (ms) | capture (%) |
+|---|---|---|---|
+| random (floor) | 0.718 [0.593, 0.833] | 42,016.9 | 0.0% |
+| always-turbo | 0.773 [0.662, 0.880] | 20,757.0 | 26.5% |
+| always-vector | 0.407 [0.278, 0.537] | 51,597.5 | −147.8% |
+| always-ultra | 0.872 [0.779, 0.954] | 50,361.6 | 73.5% |
+| static task rule (metadata labels) | 0.872 [0.779, 0.951] | 41,176.0 | 73.5% |
+| static task rule (prompt-derived labels) | 0.872 [0.779, 0.951] | 41,176.0 | 73.5% |
+| verified cascade (+ recorded switch) | 0.890 [0.806, 0.963] | 38,329.6 | 82.4% |
+| oracle (ceiling) | 0.927 [0.858, 0.981] | 25,737.3 | 100.0% |
+
+Two conclusions become more modest. Always-ultra scores **0.872 on the 54 held-out prompts**, below the cascade's 0.890 (the reviewer's ~0.90 was the all-180 mean), but the **paired** bootstrap difference is +0.019 with 95% CI [−0.056, +0.093]: the quality advantage is not established at n=54; the cost difference (38.3 s vs 50.4 s) is firmer. A static task-type table — code/reasoning → ultra, QA → turbo — also reaches 0.872 at 41.2 s, and it needs no dataset metadata because `budget_router.prompt_type` infers the type from the prompt with three regexes. The learned pair model's ~0.019 extra quality is therefore suggestive, not significant.
+
 ### 4.3 What the memory budget costs, and on-policy validation
 
 Only one tier fits, so escalation must evict the resident model and load the
@@ -264,25 +295,36 @@ zero errors). Results:
 
 The live path picked the **same final tier as the off-policy cascade on 54/54
 prompts**, with 8 escalations and byte-identical generations on the turbo path.
-This validates the off-policy verifier model: the verifier accepts or rejects
-at runtime exactly as it does in hindsight.
+Under temperature 0 and a deterministic verifier that outcome is expected; it
+validates determinism and the live cost accounting, **not** the off-policy
+verifier model as an independent claim.
 
 **Drift normalization.** The raw 35.0 s → 20.0 s drop is *not* a routing
 improvement. The oracle was collected on 2026-11-11, the on-policy run on
 2026-11-27, and the machine got faster: measured on-policy-to-recorded ratios
 are 0.62× (turbo decode), 0.53× (vector/ultra decode) and 0.44× (tier loads).
 Rescaling the off-policy costs by these ratios gives 20,416.3 ms / 21,880.8 ms
-versus the live 20,006.4 ms / 21,470.9 ms — agreement within about 2%. The
-normalized rows are the honest policy comparison; the raw rows are the
+versus the live 20,006.4 ms / 21,470.9 ms — agreement within about 2%. This is
+a diagnostic, not an independent validation: the ratios are estimated from the
+same live run used for the comparison, so part of the agreement is by
+construction. The current `jayvis_server.exe` is dated 2026-11-19, between the
+two collection dates, and no historical hash was archived; an engine change is
+a plausible cause of the speedup and cannot be ruled out. The normalized rows
+are the honest policy comparison under that caveat; the raw rows are the
 operating conditions of their respective days.
 
-**The middle tier is dominated.** Across the live run, vector was generated on
-8 requests and accepted by the verifier on **0 of 8**; final tiers were turbo
-46/54 and ultra 8/54, never vector. Every escalation that reached vector failed
-verification and continued to ultra. The oracle itself picks vector on only
-6/180 prompts. In this testbed a three-tier cascade effectively behaves as a
-two-tier policy (cheap → largest), which matters for how one would size a real
-tier stack.
+**The middle tier was dominated under this prompting.** Across the live run,
+vector was generated on 8 requests and accepted by the verifier on **0 of 8**;
+final tiers were turbo 46/54 and ultra 8/54, never vector. Every escalation
+that reached vector failed verification and continued to ultra. The oracle
+itself picks vector on only 6/180 prompts. As the reviewer points out, vector's
+0.143 code score is a *format* failure (prose instead of a defined function) —
+the same class of problem that invalidated metric v1 — and all tiers were run
+through completion-style `/completion`, which penalises models tuned for chat.
+We have not yet tried vector or ultra through `/v1/chat/completions` for code,
+so the defensible statement is "vector failed under this prompting", not
+"vector is intrinsically dominated". Under this operating point the cascade
+behaves as a two-tier policy (cheap → largest).
 
 ### 4.4 Judge validation: two negative results and a bug fix
 
@@ -320,8 +362,32 @@ metric stands on its own precisely because a reviewer can recompute it.
   latencies, load times and hence the cost frontier are hardware-specific; the
   drift normalization shows even one machine changes materially across weeks.
 - **Small evaluation.** 180 distinct prompts, 54 held out; three task slices,
-  with 2–4 unit tests per code item. Confidence intervals on capture rates are
-  wide, and the factual slice is close to saturated for every tier.
+  with 2–4 unit tests per code item. Bootstrap CIs are wide (cascade quality
+  0.890 [0.806, 0.963] vs always-ultra 0.872 [0.779, 0.954]); the paired
+  difference crosses zero. The split is stratified and deterministic but
+  **not group-aware**: 62 train-test prompt pairs exceed 0.8 string similarity,
+  mostly from shared code/reasoning instruction templates. Near-duplicate
+  families may still leak across the split.
+- **Verifier is not deployable as-is.** For code, acceptance uses the dataset's
+  own hidden unit tests — the same tests that score quality. A real router
+  would need visible/hidden test splits or model-generated tests. For
+  QA/reasoning only answer well-formedness can be checked at runtime.
+- **Engine and cache confounds.** The current engine binary dates from between
+  the oracle and on-policy runs and no historical hash was archived; switch
+  timings were warm-page-cache, not cold-start. CPU, RAM, disk, OS and power
+  plan were not recorded. Re-collecting on one day with a hashed binary is
+  needed before treating the normalized cost rows as conclusive.
+- **Architecture is not isolated.** The tiers differ simultaneously in size,
+  family, training, quantization, context length and residency pattern; "we
+  vary architecture" overclaims a controlled variable.
+- **Metric tuned after seeing results.** `repair_code` and function-name
+  extraction materially changed live scores and were not ablated per tier;
+  ultra's 0.968 on code under a 128-token cap is unusually high. The semantic
+  matcher is lenient (invented follow-up Q&A containing the gold word is
+  credited) and the number of affected QA items was not quantified.
+- **128-token cap.** It truncates generations and makes latency largely
+  proportional to tokens emitted, so part of the measured "difficulty" cost is
+  a verbosity artifact.
 - **Judge reliability unresolved.** Both local judge paths failed; the external
   API path is implemented but untested, so no independent validation of the
   primary metric exists yet. The primary metric's leniency on invented
@@ -344,11 +410,24 @@ metric stands on its own precisely because a reviewer can recompute it.
    tests per code task including edge cases, multi-step reasoning items, and a
    long-context slice at a larger operating point to exercise the KV-swap
    regime. This directly addresses the small-n and leniency limitations above.
-2. **External API judge.** Run the implemented `--judge-kind api` backend on
+2. **Deployable verification.** Split each code task's tests into visible tests
+   used by the verifier and hidden tests used for scoring, or generate tests
+   with a model; then re-run the cascade. Probe vector and ultra through
+   `/v1/chat/completions` for code to separate prompting failure from model
+   capability.
+3. **Cleaner cost claims.** Re-collect the oracle on the same day as an
+   on-policy run with a hashed engine binary, control page-cache state (cold
+   and warm), record CPU/RAM/disk/OS/power plan, and charge tier-switch costs
+   to *all* moving policies (learned and oracle as well as the cascade).
+4. **Evaluation rigor.** Group-aware splitting and a near-duplicate audit;
+   repeated/grouped splits and RouterBench-style reporting with confidence
+   intervals; strict-vs-lenient semantic matching ablations; `repair_code`
+   ablations per tier.
+5. **External API judge.** Run the implemented `--judge-kind api` backend on
    `harness/oracle_v2.jsonl` with a configured grader, report agreement and
    kappa against the primary metric, and use the disagreements to tighten the
    semantic matcher.
-3. **Speculative-decoding extension.** The natural next project: use the cheap
+6. **Speculative-decoding extension.** The natural next project: use the cheap
    tier as a token-level drafter and the larger tier as verifier on the same
    fixed-VRAM hardware, measuring acceptance length and wall-clock savings
    under a hard memory budget. This bridges query-level routing and the
@@ -359,8 +438,9 @@ metric stands on its own precisely because a reviewer can recompute it.
 
 See `README.md` and `DATA.md`. One command per tier for collection
 (`harness/run_cycle2.ps1`), then `scoring/score.py`,
-`analysis/report.py`/`report_cascade.py`, and
-`analysis/verify_results.py` to check the committed snapshots against the raw
+`analysis/report.py`/`report_cascade.py`, `analysis/review_baselines.py` for
+the missing baselines and bootstrap CIs, and `analysis/verify_results.py` to
+check the committed snapshots against the raw
 data. Unit checks run without a GPU (`python tests/test_mjolnir.py`) and in CI;
 mock pipelines exercise scoring, routing, cascades and judging end to end and
 are explicitly excluded from results.
@@ -379,6 +459,12 @@ are explicitly excluded from results.
 - Yue, M., Zhao, J., Zhang, M., Du, L., & Yao, Z. (2023). *Large Language Model
   Cascades with Mixture of Thoughts Representations for Cost-efficient
   Reasoning*. arXiv:2310.03094.
+- Madaan, A. et al. (2023). *AutoMix: Automatically Mixing Language Models*.
+  arXiv:2310.12963.
+- Hu, Q. J. et al. (2024). *RouterBench: A Benchmark for Multi-LLM Routing
+  System*. arXiv:2403.12031.
+- Alizadeh, K. et al. (2023/2024). *LLM in a Flash: Efficient Large Language
+  Model Inference with Limited Memory*. ACL 2024.
 - Shazeer, N., Mirhoseini, A., Maziarz, K., Davis, A., Le, Q., Hinton, G., &
   Dean, J. (2017). *Outrageously Large Neural Networks: The Sparsely-Gated
   Mixture-of-Experts Layer*. ICLR 2017.

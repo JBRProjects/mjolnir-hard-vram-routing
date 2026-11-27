@@ -71,6 +71,8 @@ detail and the judge verdict when available.
 | `router/learned_preds.jsonl` | learned router predictions per test id (`{id, pred, oracle}`) |
 | `router/budget_curve.json` | cost-aware learned router's quality/cost frontier (`lambda` sweep) |
 | `analysis/results.json` | machine-readable snapshot of every published number (see "Verification") |
+| `analysis/baselines.md` | missing single-tier / static-rule baselines with bootstrap CIs |
+| `analysis/baselines.json` | machine-readable snapshot of the baseline/CI table |
 | `analysis/table.md` | policy comparison, per-task quality, oracle distribution, frontier |
 | `analysis/report.md` | the full report regenerated from live data (`analysis/report.py`) |
 | `analysis/cost_quality.png` | the cost-vs-quality plot (core figure) |

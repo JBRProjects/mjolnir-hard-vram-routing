@@ -1,0 +1,88 @@
+{
+ "ceiling": 0.927469,
+ "floor": 0.717593,
+ "n_bootstrap": 10000,
+ "paired_cascade_minus_ultra": {
+  "ci": [
+   -0.055556,
+   0.092593
+  ],
+  "mean": 0.018519
+ },
+ "policies": {
+  "always-turbo": {
+   "capture_pct": 26.471,
+   "ci": [
+    0.662037,
+    0.87963
+   ],
+   "cost_ms": 20756.973,
+   "quality": 0.773148
+  },
+  "always-ultra": {
+   "capture_pct": 73.529,
+   "ci": [
+    0.779321,
+    0.953704
+   ],
+   "cost_ms": 50361.614,
+   "quality": 0.871914
+  },
+  "always-vector": {
+   "capture_pct": -147.794,
+   "ci": [
+    0.277778,
+    0.537037
+   ],
+   "cost_ms": 51597.484,
+   "quality": 0.407407
+  },
+  "oracle (ceiling)": {
+   "capture_pct": 100.0,
+   "ci": [
+    0.858025,
+    0.981481
+   ],
+   "cost_ms": 25737.333,
+   "quality": 0.927469
+  },
+  "random (floor)": {
+   "capture_pct": 0.0,
+   "ci": [
+    0.592593,
+    0.833333
+   ],
+   "cost_ms": 42016.866,
+   "quality": 0.717593
+  },
+  "static task rule (metadata)": {
+   "capture_pct": 73.529,
+   "ci": [
+    0.779321,
+    0.950617
+   ],
+   "cost_ms": 41176.025,
+   "quality": 0.871914
+  },
+  "static task rule (prompt-derived)": {
+   "capture_pct": 73.529,
+   "ci": [
+    0.779321,
+    0.950617
+   ],
+   "cost_ms": 41176.025,
+   "quality": 0.871914
+  },
+  "verified cascade (+ recorded switch)": {
+   "capture_pct": 82.353,
+   "ci": [
+    0.805556,
+    0.962963
+   ],
+   "cost_ms": 38329.614,
+   "quality": 0.890432
+  }
+ },
+ "prompts": 54,
+ "seed": 20261127
+}
