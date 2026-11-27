@@ -368,21 +368,61 @@ as judges**:
 * **turbo as judge** answers immediately (35 of 36 calls parsable) but its
   verdicts frequently contradict its own explanation - e.g. `NO` followed by
   *"The candidate answer 'Python' is correct in identifying the programming
-  language created"*. Agreement with the primary metric: **0.543** (kappa
-  undefined: the judge answered NO almost everywhere, so the chance agreement
-  is 1). Per candidate tier: turbo 0.667 (n=12), ultra 0.500 (n=12), vector
-  0.455 (n=11).
+  language created"*. Agreement with the primary metric: **0.543**, Cohen's
+  kappa **0.239** over 35 judged tier-runs. Per candidate tier: turbo 0.667
+  (n=12), ultra 0.500 (n=12), vector 0.455 (n=11). *Correction:* an earlier
+  version of this report said kappa was undefined; that was a bug in
+  `judge_agreement` (it summed all four combinations of the two marginals,
+  which is identically 1, instead of the two matching categories). The fixed
+  function recomputes 0.239 from the same committed judge data.
 
 The underlying reason is structural: the tiers are completion-style models
 served through `/completion`, so a judge instruction is just more text for them
 to continue, not a command to obey. Two consequences for the paper:
 
 1. a judge-based secondary metric needs a *stronger* judge than the local
-   stack (an external grader, or a bigger tier with a chat template applied) -
-   it cannot be produced by the tiers themselves;
+   stack. An external OpenAI-compatible grader is wired up in `scoring/judge.py`
+   (`--judge-kind api`); the local chat-templated judge tried in 2.5b failed too;
 2. this is exactly why the cycle-2 primary metric is **execution-based**: unit
    tests are checkable by a reviewer without trusting any model's opinion,
    including turbo's.
+
+#### 2.5b Chat-templated local judge (issue #4) — also a negative result
+
+The same engine exposes `/v1/chat/completions`, which applies a chat template:
+on short sanity prompts a strict grader instruction *is* followed (4/4 correct
+verdicts on toy YES/NO cases). `scoring/judge.py` therefore adds a
+`--judge-kind chat` backend that feeds the raw (trimmed, 600-char-capped)
+completion to the tier through that endpoint, parses an explicit final
+`VERDICT: YES/NO`, and caches every raw reply (`scoring/judge_calls.jsonl`).
+
+Live validation on the committed v2 oracle, turbo as judge, 60 calls,
+`--judge-mode all`:
+
+| quantity | value |
+|---|---|
+| calls / prompts judged | 60 / 16 |
+| parsable verdicts | **29/60** (31 replies never emitted YES/NO within 48 tokens) |
+| agreement with primary metric | **0.448** on the 29 parsed verdicts |
+| Cohen's kappa | **0.009** (chance) |
+| per-tier agreement | turbo 0.538 (n=13), vector 0.375 (n=8), ultra 0.375 (n=8) |
+
+So the chat template fixes *instruction following* but not *judging*: with real
+candidate outputs the 3B tier either rambles past the token budget without a
+verdict, or emits a verdict that carries no information about correctness.
+Where it disagrees with the primary metric it is often right to do so — the
+vector tier's invented follow-up Q&A contains the gold word, which the lenient
+semantic matcher credits but a grader rejects — so the low agreement is not
+purely a judge failure; it also exposes primary-metric leniency. Either way it
+is not a usable secondary metric: **an external grader is required**.
+
+`scoring/judge.py` also implements that path (`--judge-kind api`, any
+OpenAI-compatible chat endpoint, key read from `$MJOLNIR_JUDGE_API_KEY`, raw
+replies cached for offline re-scoring). It is untested here because no grader
+API key is configured; the command is in `README.md`. The whole chat-judge run
+is reproducible offline from the committed cache:
+`--judge-kind chat --judge-cache scoring/judge_calls.jsonl --judge-offline`
+reproduces 29 verdicts, agreement 0.448 and kappa 0.009 with zero calls.
 
 ## Cycle 1 — tier characterization and first oracle
 

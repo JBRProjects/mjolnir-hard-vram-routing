@@ -23,13 +23,15 @@ TIER_ORDER = ["turbo", "vector", "ultra"]
 
 JUDGE_SYSTEM = (
     "You are a strict grader. Decide whether the CANDIDATE ANSWER gives the "
-    "correct answer to the QUESTION, matching the EXPECTED ANSWER. Ignore "
-    "formatting and wording; judge only the substance. "
-    "Reply with exactly one word: YES if correct, NO if incorrect. Do not explain."
+    "correct answer to the QUESTION, matching the EXPECTED ANSWER. Judge only "
+    "the substance of the answer to that question; ignore formatting, wording "
+    "and any unrelated text the model generated afterwards. "
+    "Think briefly, then on the LAST line write exactly: VERDICT: YES or "
+    "VERDICT: NO. Write nothing after that line."
 )
 JUDGE_USER = (
     "Question: {q}\nExpected answer: {ref}\nCandidate answer:\n{cand}\n"
-    "Is the candidate correct? Reply YES or NO."
+    "Is the candidate answer correct?"
 )
 
 
@@ -48,14 +50,19 @@ def build_messages(row, candidate, max_chars=1500):
 
 
 def parse_verdict(text):
-    """'yes'/'no', or None for an unparsable reply (never silently a NO)."""
+    """'yes'/'no', or None for an unparsable reply (never silently a NO).
+
+    The model sometimes starts with a reflexive "No" and then explains that the
+    candidate is actually correct. The explicit final VERDICT line is therefore
+    authoritative; without one, the LAST standalone word wins, not the first.
+    """
     if not text:
         return None
-    t = str(text).strip().upper()
-    m = re.match(r"^(?:\*\*)?(?:VERDICT\s*[:\-]\s*)?(YES|NO)\b", t)
+    t = str(text).upper()
+    m = re.findall(r"VERDICT\s*[:=]\s*(YES|NO)\b", t)
     if not m:
-        m = re.search(r"\b(YES|NO)\b", t)
-    return m.group(1).lower() if m else None
+        m = re.findall(r"\b(YES|NO)\b", t)
+    return m[-1].lower() if m else None
 
 
 def cache_key(messages):
@@ -94,7 +101,7 @@ class JudgeCache:
 class ChatJudge:
     """Local tier via /v1/chat/completions (chat template applied)."""
 
-    def __init__(self, base_url, model="jve", max_tokens=24, timeout=120):
+    def __init__(self, base_url, model="jve", max_tokens=96, timeout=120):
         self.base = base_url.rstrip("/")
         self.model = model
         self.max_tokens = max_tokens
@@ -121,7 +128,7 @@ class ApiJudge:
     from the repo or the command line. Retains the raw reply for the cache.
     """
 
-    def __init__(self, base_url, model, api_key, max_tokens=24, timeout=120):
+    def __init__(self, base_url, model, api_key, max_tokens=96, timeout=120):
         self.base = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key

@@ -1,0 +1,31 @@
+{
+ "agreement": {
+  "agreement": 0.4482758620689655,
+  "judged": 29,
+  "kappa": 0.008547008547008541,
+  "per_tier": {
+   "turbo": [
+    0.5384615384615384,
+    13
+   ],
+   "ultra": [
+    0.375,
+    8
+   ],
+   "vector": [
+    0.375,
+    8
+   ]
+  }
+ },
+ "judge": {
+  "cached": 0,
+  "calls": 60,
+  "kind": "chat:http://127.0.0.1:8080",
+  "skipped_offline": 0,
+  "unparsable": 31
+ },
+ "judged_prompts": 16,
+ "kind": "chat:http://127.0.0.1:8080",
+ "metric": "v2"
+}

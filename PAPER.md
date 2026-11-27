@@ -175,14 +175,18 @@ enough to load in seconds and there are three of them. The v2 run also shows
 the cost profile itself is prompt-dependent (vector went from 36.0 s to 49.6 s
 on the harder v2 prompt set), which matters for any budget-aware router.
 
-*Next cycle.* (i) a judge-based secondary metric over the full v2 set - but
-cycle 2 showed the tiers cannot serve as judges (they are completion-style
-models: ultra spends its verdict budget on a `<think>` trace, turbo's verdicts
-contradict its own explanations, agreement with the primary metric 0.543), so
-this needs an external grader rather than another local tier; (ii) an
-on-policy evaluation of the cascade (the current numbers are off-policy, i.e.
-the measured latency and quality of the tier the policy would have picked),
-(iii) more than three tiers and a real eviction schedule.
+*Judge validation.* The tiers cannot serve as judges, whether through
+`/completion` (ultra spends its verdict budget on a `<think>` trace; turbo's
+verdicts contradict their own explanations; agreement 0.543, kappa 0.239) or
+through the chat endpoint (29/60 parsable verdicts, kappa 0.009 on the parsed
+subset). Both negative results are in RESULTS 2.5/2.5b. An external
+OpenAI-compatible grader backend is implemented but needs an API key, so no
+external-grader agreement number is claimed.
+
+*Next cycle.* (i) run that external grader on the committed oracle data;
+(ii) more than three tiers and a real eviction schedule. The on-policy cascade
+evaluation has since been completed (RESULTS 2.4c): the live path matched the
+off-policy tier choice on 54/54 prompts at identical quality.
 
 ## 7. Related work
 
@@ -197,7 +201,8 @@ eviction, so the routing decision is entangled with residency.
 
 * three tiers is a small action space - instantiated at k=3, extensible;
 * the eval set is 180 short items; a judge-based secondary metric is
-  implemented and used to validate the primary metric on the judged subset;
+  implemented but local judges failed to validate the primary metric, so the
+  execution/semantic metric stands on its own (RESULTS 2.5/2.5b);
 * the tiers are completion-style models served through `/completion`, so
   outputs are noisier than a chat-tuned serving stack would produce.
 

@@ -155,6 +155,11 @@ python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores_v2_jud
 python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores_v2_judge_api.jsonl \
     --judge-kind api --judge-model gpt-4.1-mini --judge-mode all --judge-max 60
 
+# reproduce the run behind RESULTS 2.5b, with zero calls from the committed cache
+python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores_v2_judge_chat_offline.jsonl \
+    --judge-kind chat --judge-mode all --judge-max 60 --judge-max-chars 600 \
+    --judge-max-tokens 48 --judge-cache scoring/judge_calls.jsonl --judge-offline
+
 # reproduce the legacy negative result
 python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores_v2_judge.jsonl \
     --judge-kind completion --judge-url http://127.0.0.1:8082 --judge-max 60
@@ -164,6 +169,10 @@ python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores_v2_jud
 `--judge-offline` and no network/API cost. Agreement and Cohen's kappa against
 the primary metric are printed and written to `--judge-report`. Judge verdicts
 are secondary: the primary quality is never overwritten.
+
+Measured outcome (RESULTS 2.5b): the local chat judge parsed only 29/60 replies
+and reached chance-level agreement (kappa 0.009), so an external grader is
+still needed; the `api` backend is ready but untested here (no key configured).
 
 See `SPEC.md` for formalization (tiers, budget B, router, oracle upper bound) and `RESULTS.md` for live numbers.
 

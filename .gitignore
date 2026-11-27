@@ -20,6 +20,7 @@ analysis/cascade_report_smoke.md
 analysis/cascade_results_smoke.json
 scoring/scores_v2_judge_mock.jsonl
 scoring/scores_v2_judge_offline.jsonl
+scoring/scores_v2_judge_chat_offline.jsonl
 scoring/judge_calls_smoke.jsonl
 analysis/judge_report_smoke.json
 harness/cascade_bringup.log

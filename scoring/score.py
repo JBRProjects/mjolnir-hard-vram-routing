@@ -325,9 +325,11 @@ def judge_agreement(out, judged):
     agree = sum(1 for a, b in pairs if a == b) / n
     po = agree
     pe = 0.0
-    for a in (0, 1):
-        for b in (0, 1):
-            pe += (sum(1 for x, y in pairs if x == a) / n) * (sum(1 for x, y in pairs if y == b) / n)
+    for k in (0, 1):
+        # chance agreement: P(primary=k) * P(judge=k), summed over the SAME
+        # categories (the old code summed all four combinations, which is
+        # identically 1 and made kappa undefined for every judged subset).
+        pe += (sum(1 for x, y in pairs if x == k) / n) * (sum(1 for x, y in pairs if y == k) / n)
     kappa = (po - pe) / (1 - pe) if pe < 1 - 1e-9 else None
     return {"judged": n, "agreement": agree, "kappa": kappa,
             "per_tier": {t: (sum(1 for a, b in v if a == b) / len(v), len(v)) for t, v in per_tier.items()}}
@@ -357,7 +359,7 @@ def main():
     ap.add_argument("--judge-model", default="", help="model name for chat/api (chat default: jve)")
     ap.add_argument("--judge-key-env", default="MJOLNIR_JUDGE_API_KEY",
                     help="environment variable holding the external grader API key")
-    ap.add_argument("--judge-max-tokens", type=int, default=24,
+    ap.add_argument("--judge-max-tokens", type=int, default=96,
                     help="token budget for a chat/api verdict")
     ap.add_argument("--judge-timeout", type=int, default=120)
     ap.add_argument("--judge-cache", default="", help="JSONL cache of raw judge replies (reproducible/offline)")

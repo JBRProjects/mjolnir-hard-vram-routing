@@ -147,6 +147,8 @@ def test_judge_clients():
     check("verdict YES", judge.parse_verdict("YES") == "yes")
     check("verdict NO with prose", judge.parse_verdict("No, the answer is wrong.") == "no")
     check("verdict markdown", judge.parse_verdict("**NO**") == "no")
+    check("final verdict wins over reflexive opener",
+          judge.parse_verdict("No, the candidate is correct.\nVERDICT: YES") == "yes")
     check("verdict unparsable", judge.parse_verdict("I cannot decide") is None)
     check("verdict empty", judge.parse_verdict("") is None)
 
@@ -185,6 +187,12 @@ def test_judge_clients():
     ag = judge_agreement(
         [{"id": "x", "tiers": {"turbo": {"quality": 1.0}}}], {"x": {"turbo": 1.0}})
     check("agreement/kappa on a perfect match", ag["agreement"] == 1.0 and ag["judged"] == 1)
+    flipped = judge_agreement(
+        [{"id": "a", "tiers": {"turbo": {"quality": 1.0}}},
+         {"id": "b", "tiers": {"turbo": {"quality": 0.0}}}],
+        {"a": {"turbo": 0.0}, "b": {"turbo": 1.0}})
+    check("kappa is computed from matching-category marginals",
+          flipped["agreement"] == 0.0 and abs(flipped["kappa"] + 1.0) < 1e-9, str(flipped))
 
 
 def test_onpolicy_cascade():

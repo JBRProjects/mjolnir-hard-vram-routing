@@ -72,8 +72,10 @@ Metric v2 is defined as a *pipeline* from raw completion to a scalar quality:
    explanations; agreement with the primary metric 0.543). The engine's
    `/v1/chat/completions` endpoint does apply a chat template, so the same
    tiers can follow a strict YES/NO instruction there (`scoring/judge.py`,
-   `--judge-kind chat`); an external OpenAI-compatible grader is also supported
-   (`--judge-kind api`, key from `MJOLNIR_JUDGE_API_KEY`) for an unbiased check.
+   `--judge-kind chat`); measured on the v2 oracle (RESULTS 2.5b) that judge
+   still parsed only 29/60 replies and scored kappa 0.009, so it is not usable.
+   An external OpenAI-compatible grader is also supported (`--judge-kind api`,
+   key from `MJOLNIR_JUDGE_API_KEY`) for an unbiased check.
    Raw replies are cached so the validation is reproducible. In either case the
    judge is secondary — agreement/kappa against the primary metric is what is
    reported, and the execution/semantic primary score is never overwritten.
