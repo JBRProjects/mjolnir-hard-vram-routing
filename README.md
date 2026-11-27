@@ -163,14 +163,16 @@ measured too (3.9 s turbo / 11.3 s vector / 11.3 s ultra), and charged to the
 cascade it costs +9.6%. Full tables in RESULTS.md; the numbers are regenerated
 from the committed data and checked in CI (`analysis/verify_results.py`).
 
-The on-policy harness for #2 is implemented and mock-tested in CI
-(`harness/run_cascade.py`, `analysis/report_cascade.py`), but its **live numbers
-are not collected yet**: they require a run on the 4 GB GPU. No synthetic
-numbers are published in RESULTS.md.
+The on-policy cascade for #2 was run live on the held-out split (2026-11-27,
+54/54 requests, zero errors): it picked the same tier as the off-policy model
+on every prompt and reached the same quality (0.890), while exposing that the
+cycle-2 latency numbers are now ~2x slower than current hardware — see
+RESULTS.md 2.4c. The harness and report are mock-tested in CI; no synthetic
+numbers are published.
 
 ## Next steps (filed as issues)
 
-* [#2 On-policy evaluation of the verified cascade](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/2) - harness implemented; pending the live run that exercises the real tier switches and the verifier at runtime.
+* [#2 On-policy evaluation of the verified cascade](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/2) - live run complete: 54/54 requests, path and quality match off-policy; a stronger QA/reasoning verifier would be the next refinement.
 * [#3 Eval set v3](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/3) - more distinct items, harder slices, longer prompts, a long-context slice.
 * [#4 Judge-based secondary metric](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/4) - the local tiers cannot follow judge instructions, so the secondary metric needs an external grader.
 

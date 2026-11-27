@@ -293,51 +293,63 @@ switching is not free — it is small here only because the models are small
 enough to load in seconds and the tiers are few.
 
 
-#### 2.4c On-policy cascade: harness ready, live numbers pending (issue #2)
+#### 2.4c On-policy cascade (issue #2, live run 2026-11-27)
 
 Every cascade number above is **off-policy**: the policy picks a tier, then the
 latency and quality of that tier are read out of the all-tiers oracle file. For
-the cascade that hides the one thing a reviewer will ask about — the path is
+the cascade that hides the thing a reviewer will ask about — the path is
 actually walked on hardware, with the verifier running at generation time and
 the resident tier being evicted on every escalation.
 
-`harness/run_cascade.py` (driver: `harness/run_cascade.ps1`) now runs that path
-for real:
+`harness/run_cascade.py` (driver: `harness/run_cascade.ps1`) ran that path for
+real on the held-out 54 prompts (one tier resident at a time, zero errors):
+make turbo resident, generate, run the task verifier on the *generated* output
+(unit tests for code, well-formed answer for QA/reasoning); on rejection kill
+the resident tier, load the next one, measure the load time, generate and
+verify again; ultra is the forced fallback. Every attempt records its tier,
+generation latency, load time, verifier verdict and metric-v2 quality.
 
-1. make turbo resident, generate, run the task verifier on the *generated*
-   output (unit tests for code, well-formed answer for QA/reasoning);
-2. if it is rejected, kill the resident tier, load the next one, measure the
-   load time, generate and verify again; ultra is the forced fallback;
-3. record every attempt — tier, generation latency, load time, verifier
-   verdict, metric-v2 quality — and the reset-to-turbo cost before the next
-   request.
+| policy | avg cost (ms) | quality | oracle-gap captured (%) |
+|---|---|---|---|
+| off-policy cascade (gen only) | 34985.9 | 0.890 | 82.4% |
+| off-policy cascade (+ measured switch) | 38329.6 | 0.890 | 82.4% |
+| off-policy, normalized to today's hardware (gen only) | 20416.3 | 0.890 | 82.4% |
+| off-policy, normalized to today's hardware (+ switch) | 21880.8 | 0.890 | 82.4% |
+| **on-policy cascade (gen only)** | **20006.4** | **0.890** | **82.4%** |
+| **on-policy cascade (+ measured switch)** | **21470.9** | **0.890** | **82.4%** |
+| on-policy cascade (+ reset to turbo) | 21997.5 | 0.890 | 82.4% |
 
-The cost is deliberately reported in three rows so the comparison is exact:
+The first two rows are the cycle-2 numbers from 2.4b; the last two rows are the
+live run. "Reset to turbo" is the cost of making the cheap tier resident again
+before the next request — real time, but not part of the cascade path, so it is
+reported separately (0.53 s/request here).
 
-| row | what it charges |
-|---|---|
-| on-policy (gen only) | generation latency of the tiers actually attempted |
-| on-policy (+ measured switch) | adds the in-request eviction+load times |
-| on-policy (+ reset to turbo) | also adds the between-request reset, reported separately because the off-policy model does not charge it |
+What the live run establishes:
 
-`analysis/report_cascade.py` puts those rows next to the off-policy cascade on
-the **same prompt ids**, with the random floor and oracle ceiling recomputed on
-that same subset. The harness and the report are exercised end-to-end in CI
-with labelled mock data; the mock numbers are not results and are excluded
-from this document. The live run has not been collected yet, so no on-policy
-quality or cost is claimed here.
+* **the off-policy verifier model is faithful.** The on-policy run picked the
+  same final tier as the off-policy cascade on **54/54** prompts and reached the
+  same quality (0.890), with 8/54 escalations (all code_gen). Generation was
+  byte-identical to the oracle outputs on the turbo path, so this is a real
+  check of the cascade *path*, not just its score:
+* **the cost difference is machine drift, not policy.** Cycle-2 data was
+  collected 2026-11-11; on 2026-11-27 decode is 0.62x (turbo) / 0.53x
+  (vector, ultra) and tier loads are 0.44x of the recorded values. Rescaling
+  the off-policy costs by those measured ratios gives 20416.3 ms / 21880.8 ms
+  versus the on-policy 20006.4 ms / 21470.9 ms — agreement within ~2%, which is
+  the honest comparison of the two models. The raw 35.0 s -> 20.0 s drop must
+  **not** be read as a routing improvement;
+* **the QA/reasoning verifier is only well-formedness.** No gold is available
+  to a router at runtime, so a fluent but wrong turbo answer stops the cascade.
+  On this run all turbo QA/reasoning answers were well-formed (0 escalations on
+  those slices), so the cascade is effectively turbo-only there; the code
+  verifier is exact and caused all 8 escalations. Code-slice quality was 0.949
+  on both paths. A stronger runtime verifier for QA/reasoning is the obvious
+  next step if the cascade is to do work on those slices.
 
-```bash
-powershell -File harness/run_cascade.ps1            # held-out test split, live GPU
-# writes harness/cascade_onpolicy.jsonl, analysis/cascade_report.md,
-#        analysis/cascade_results.json
-```
-
-A structural caveat the design makes visible: for QA/reasoning there is no
-gold answer available at runtime, so the verifier only checks that a final
-answer *exists*. A fluent but wrong turbo answer therefore stops the cascade at
-turbo. The code verifier is exact (it executes the task's unit tests). The live
-run will quantify how often the cheap, well-formed-but-wrong path is taken.
+Full per-attempt records are in `harness/cascade_onpolicy.jsonl`; the table is
+regenerated by `analysis/report_cascade.py` and checked against the committed
+snapshot by `analysis/verify_results.py`. The mock path is exercised in CI but
+never published.
 
 
 #### 2.5 Judge validation (secondary metric) — negative result

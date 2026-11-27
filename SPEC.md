@@ -122,7 +122,9 @@ cheap tier is recorded but kept out of the cascade-path cost, so the two curves
 are comparable; it is reported as a separate row. For QA/reasoning the runtime
 verifier can only check that a final answer is well-formed (the gold is not
 available to a router), which is weaker than the code verifier and is exactly
-the kind of assumption an on-policy run is meant to expose.
+the kind of assumption an on-policy run is meant to expose. The live run
+(RESULTS 2.4c) confirmed the off-policy path on 54/54 prompts and showed that
+the verifier accepts every well-formed turbo answer on the QA/reasoning slices.
 
 ## 7. Using your existing infra as the testbed
 

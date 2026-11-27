@@ -86,8 +86,10 @@ before the next request; `setup_ms` is the very first load of the run. Neither
 is charged to the cascade path, but both are recorded. `mode` is `live` for
 the committed data; mock rows say `mock` and are never results.
 
-These files are not yet present in the repo: the harness is mock-tested in CI,
-but the live GPU run has not happened.
+Collected 2026-11-27 on the held-out split (54 requests, 54 turbo + 8 vector +
+8 ultra generations, zero errors). The harness is also mock-tested in CI; mock
+rows are labelled `mock` in `mode` and are never part of the committed live
+file.
 
 ## Verification
 

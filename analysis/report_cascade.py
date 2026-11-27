@@ -37,14 +37,23 @@ def artifact(row, tier):
     return e.get("code") if "code" in e else (e.get("answer") or "")
 
 
-def off_policy(score_by_id, ids, switch_ms=None):
+def off_policy(score_by_id, ids, switch_ms=None, latency_scale=None, switch_scale=None):
+    """Off-policy cascade, optionally rescaled to current machine conditions.
+
+    `latency_scale[t]` / `switch_scale[t]` are measured on-policy-to-recorded
+    ratios, used only for the normalized comparison rows (cycle-2 data was
+    collected on a different day and both decode and load times changed).
+    """
+    latency_scale, switch_scale = latency_scale or {}, switch_scale or {}
     costs, qs, gen, mix = [], [], [], collections.Counter()
     for pid in ids:
         r = score_by_id[pid]
         contents = {t: artifact(r, t) for t in TIER_ORDER}
-        lat = {t: (r.get("tiers", {}).get(t) or {}).get("latency_ms", 0) for t in TIER_ORDER}
+        lat = {t: (r.get("tiers", {}).get(t) or {}).get("latency_ms", 0) * latency_scale.get(t, 1.0)
+               for t in TIER_ORDER}
+        sw = {t: v * switch_scale.get(t, 1.0) for t, v in (switch_ms or {}).items()}
         task, fn, tests = r.get("task", ""), r.get("fn"), r.get("tests")
-        tier, cost = cascade_verified(task, contents, lat, fn, tests, switch_ms)
+        tier, cost = cascade_verified(task, contents, lat, fn, tests, sw)
         # same path with the switch costs zeroed gives the generation-only part
         _, gen_only = cascade_verified(task, contents, lat, fn, tests)
         costs.append(cost)
@@ -80,6 +89,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--onpolicy", default=str(BASE / "harness" / "cascade_onpolicy.jsonl"))
     ap.add_argument("--scores", default=str(BASE / "scoring" / "scores_v2.jsonl"))
+    ap.add_argument("--oracle", default=str(BASE / "harness" / "oracle_v2.jsonl"),
+                    help="cycle-2 oracle, used only to rescale off-policy costs to current hardware")
     ap.add_argument("--switch-cost", default=str(BASE / "harness" / "switch_cost.json"))
     ap.add_argument("--out", default=str(BASE / "analysis" / "cascade_report.md"))
     ap.add_argument("--json", default=str(BASE / "analysis" / "cascade_results.json"))
@@ -101,8 +112,32 @@ def main():
     switch_ms = load_switch_costs(args.switch_cost)
     floor, ceil = bounds(score_by_id, ids)
 
+    # The cycle-2 oracle was collected on a different day; decode and load times
+    # on this machine have changed. Measure the drift from the same prompts and
+    # add normalized off-policy rows so the comparison is about the policy path,
+    # not about how fast the machine is today.
+    oracle_by_id = {}
+    if pathlib.Path(args.oracle).exists():
+        oracle_by_id = {r["id"]: r for r in load(args.oracle)}
+    lat_scale, switch_scale = {}, {}
+    for t in TIER_ORDER:
+        ratios = []
+        for r in records:
+            a = next((a for a in r["attempts"] if a["tier"] == t and not a.get("error")), None)
+            o = (oracle_by_id.get(r["id"], {}).get("tiers") or {}).get(t) or {}
+            if a and o.get("latency_ms"):
+                ratios.append(a["latency_ms"] / o["latency_ms"])
+        if ratios:
+            lat_scale[t] = mean(ratios)
+        loads = [a["load_ms"] for r in records for a in r["attempts"]
+                 if a["tier"] == t and a["load_ms"] > 0 and not a.get("error")]
+        if loads and switch_ms.get(t):
+            switch_scale[t] = mean(loads) / switch_ms[t]
+
     off_plain = off_policy(score_by_id, ids)
     off_switch = off_policy(score_by_id, ids, switch_ms)
+    off_norm_gen = off_policy(score_by_id, ids, latency_scale=lat_scale)
+    off_norm_switch = off_policy(score_by_id, ids, switch_ms, lat_scale, switch_scale)
     on_plain = on_policy(records, "gen_ms")
     on_switch = on_policy(records, "total_ms")
     on_reset = on_policy(records, "total_with_reset_ms")
@@ -114,6 +149,11 @@ def main():
                                               switch_ms=0.0, reset_ms=0.0),
         "off-policy cascade (+ measured switch)": dict(off_switch, gen_ms=off_switch["gen_ms"],
                                                       switch_ms=off_switch["switch_ms"], reset_ms=0.0),
+        "off-policy (normalized to today's hardware, gen only)": dict(
+            off_norm_gen, gen_ms=off_norm_gen["gen_ms"], switch_ms=0.0, reset_ms=0.0),
+        "off-policy (normalized to today's hardware, + switch)": dict(
+            off_norm_switch, gen_ms=off_norm_switch["gen_ms"],
+            switch_ms=off_norm_switch["switch_ms"], reset_ms=0.0),
         "on-policy cascade (gen only)": dict(on_plain, gen_ms=gen_avg,
                                              switch_ms=0.0, reset_ms=0.0),
         "on-policy cascade (+ measured switch)": dict(on_switch, gen_ms=gen_avg,
@@ -156,8 +196,17 @@ def main():
         q = p["quality"]
         A(f"| {name} | {p['cost_ms']:.1f} | {p['gen_ms']:.1f} | {p['switch_ms']:.1f} | "
           f"{p['reset_ms']:.1f} | {q:.3f} | {capture(q, floor, ceil):.1f}% |")
-    A(f"\nMeasured load/eviction cost (ms): "
-      + ", ".join(f"{t}={switch_ms[t]:.0f}" for t in TIER_ORDER if t in switch_ms) + "\n")
+    A(f"\nRecorded load/eviction cost (ms, measured {json.loads(pathlib.Path(args.switch_cost).read_text(encoding='utf-8-sig')).get('measured_at', 'earlier')}): "
+      + ", ".join(f"{t}={switch_ms[t]:.0f}" for t in TIER_ORDER if t in switch_ms) + ".")
+    if lat_scale or switch_scale:
+        A("\nThe cycle-2 oracle and switch costs were measured on a different day: "
+          "on this run, decode was "
+          + ", ".join(f"{t} {lat_scale[t]:.2f}x" for t in TIER_ORDER if t in lat_scale)
+          + " and tier loads were "
+          + ", ".join(f"{t} {switch_scale[t]:.2f}x" for t in TIER_ORDER if t in switch_scale)
+          + " of the recorded values. The two *normalized* rows rescale the off-policy "
+            "costs by those measured ratios so the remaining difference is about the "
+            "policy path, not machine drift. Quality is unaffected.\n")
 
     A("### Escalation behaviour\n")
     A("| quantity | value |")
@@ -203,6 +252,8 @@ def main():
                             "capture_pct": round(capture(p["quality"], floor, ceil), 3)}
                      for name, p in pts.items()},
         "switch_ms": {t: switch_ms[t] for t in TIER_ORDER if t in switch_ms},
+        "normalization": {"latency_scale": {t: round(v, 6) for t, v in lat_scale.items()},
+                          "switch_scale": {t: round(v, 6) for t, v in switch_scale.items()}},
         "behaviour": {"escalated": escalated, "final_mix": dict(final_mix),
                       "attempts": dict(attempts), "verifier_accepted": dict(accepted),
                       "off_policy_agreement": agree,

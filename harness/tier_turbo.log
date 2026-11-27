@@ -7,10 +7,53 @@
 [jve] listening on http://127.0.0.1:8080 (arch=1 vocab=151936)
 [jve] GET /health (0 body bytes)
 [jve] -> 200 (15 body bytes) {"status":"ok"}
-[jve] GET /health (0 body bytes)
-[jve] -> 200 (15 body bytes) {"status":"ok"}
-[jve] POST /completion (62 body bytes)
-[jve] body {"prompt":"hi","n_predict":1,"temperature":0.0,"stream":false}
-[jve] prefill start n=1 (cache empty/invalid, prefix 0)
-[jve] prefill done n=1 in 294ms
-[jve] -> 200 (146 body bytes) {"content":" i","tokens_predicted":1,"tokens_evaluated":1,"truncated":false,"tim
+[jve] POST /completion (126 body bytes)
+[jve] body {"prompt": "How many sides does a hexagon have?", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
+[jve] prefill start n=9 (cache empty/invalid, prefix 0)
+[jve] prefill done n=9 in 762ms
+[jve] -> 200 (616 body bytes) {"content":" A hexagon is a polygon with six sides. This can be determined by th
+[jve] POST /completion (121 body bytes)
+[jve] body {"prompt": "How many continents are there?", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
+[jve] prefill start n=6 (cache valid, prefix 2)
+[jve] prefill done n=6 in 408ms
+[jve] -> 200 (661 body bytes) {"content":" ____\nA. 4\nB. 5\nC. 6\nD. 7\nAnswer:\nD\n\nThe main reason for the
+[jve] POST /completion (201 body bytes)
+[jve] body {"prompt": "Write a Python function count_substring(s, sub) that returns how many times sub occurs in s. Output code only.", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
+[jve] prefill start n=25 (cache valid, prefix 0)
+[jve] prefill done n=25 in 1712ms
+[jve] -> 200 (598 body bytes) {"content":" Do not use Python's built-in string methods.\n\ndef count_substring
+[jve] POST /completion (240 body bytes)
+[jve] body {"prompt": "Write a Python function fizzbuzz(n) that returns the list of strings 'Fizz', 'Buzz', 'FizzBuzz' or the number as a string for 1..n. Output code only.", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
+[jve] prefill start n=40 (cache valid, prefix 4)
+[jve] prefill done n=40 in 2891ms
+[jve] -> 200 (476 body bytes) {"content":" No print statements.\n\ndef fizzbuzz(n):\n    return ['Fizz' * (not
+[jve] POST /completion (194 body bytes)
+[jve] body {"prompt": "Write a Python function celsius_to_fahrenheit(c) that converts Celsius to Fahrenheit. Output code only.", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
+[jve] prefill start n=21 (cache valid, prefix 4)
+[jve] prefill done n=21 in 1519ms
+[jve] -> 200 (596 body bytes) {"content":" You can use the formula F = (C * 9/5) + 32. def celsius_to_fahrenhe
+[jve] POST /completion (298 body bytes)
+[jve] body {"prompt": "If the temperature is -5 degrees and drops another 8 degrees, what is the new temperature? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
+[jve] prefill start n=46 (cache valid, prefix 0)
+[jve] prefill done n=46 in 3272ms
+[jve] -> 200 (656 body bytes) {"content":" Reasoning: Starting at -5 degrees, a drop of 8 degrees means -5 - 8
+[jve] POST /completion (125 body bytes)
+[jve] body {"prompt": "What is the smallest prime number?", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
+[jve] prefill start n=7 (cache valid, prefix 0)
+[jve] prefill done n=7 in 490ms
+[jve] -> 200 (674 body bytes) {"content":" The smallest prime number is 2. \n\nTo verify, let's consider the d
+[jve] POST /completion (249 body bytes)
+[jve] body {"prompt": "What is the average of 12, 15, 18 and 21? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
+[jve] prefill start n=47 (cache valid, prefix 3)
+[jve] prefill done n=47 in 3309ms
+[jve] -> 200 (461 body bytes) {"content":" To find the average, sum the numbers and divide by the count. Sum o
+[jve] POST /completion (122 body bytes)
+[jve] body {"prompt": "What currency is used in Japan?", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
+[jve] prefill start n=7 (cache valid, prefix 1)
+[jve] prefill done n=7 in 495ms
+[jve] -> 200 (759 body bytes) {"content":" In Japan, the currency used is the Japanese yen (JPY). The yen is t
+[jve] POST /completion (209 body bytes)
+[jve] body {"prompt": "Write a Python function clamp(value, low, high) that returns value limited to the range [low, high]. Output code only.", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
+[jve] prefill start n=27 (cache valid, prefix 0)
+[jve] prefill done n=27 in 2090ms
+[jve] -> 200 (668 body bytes) {"content":" No need for a function description.\n\n```python\ndef clamp(value, 

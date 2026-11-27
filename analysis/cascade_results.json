@@ -1,0 +1,77 @@
+{
+ "behaviour": {
+  "attempts": {
+   "turbo": 54,
+   "ultra": 8,
+   "vector": 8
+  },
+  "avg_setup_ms": 144.469,
+  "escalated": 8,
+  "final_mix": {
+   "turbo": 46,
+   "ultra": 8
+  },
+  "off_policy_agreement": 54,
+  "verifier_accepted": {
+   "turbo": 46,
+   "ultra": 6
+  }
+ },
+ "ceiling": 0.927469,
+ "floor": 0.717593,
+ "mode": "live",
+ "normalization": {
+  "latency_scale": {
+   "turbo": 0.619148,
+   "ultra": 0.529434,
+   "vector": 0.533973
+  },
+  "switch_scale": {
+   "ultra": 0.437107,
+   "vector": 0.43889
+  }
+ },
+ "policies": {
+  "off-policy (normalized to today's hardware, + switch)": {
+   "capture_pct": 82.353,
+   "cost_ms": 21880.798,
+   "quality": 0.890432
+  },
+  "off-policy (normalized to today's hardware, gen only)": {
+   "capture_pct": 82.353,
+   "cost_ms": 20416.269,
+   "quality": 0.890432
+  },
+  "off-policy cascade (+ measured switch)": {
+   "capture_pct": 82.353,
+   "cost_ms": 38329.614,
+   "quality": 0.890432
+  },
+  "off-policy cascade (gen only)": {
+   "capture_pct": 82.353,
+   "cost_ms": 34985.91,
+   "quality": 0.890432
+  },
+  "on-policy cascade (+ measured switch)": {
+   "capture_pct": 82.353,
+   "cost_ms": 21470.946,
+   "quality": 0.890432
+  },
+  "on-policy cascade (+ reset to turbo)": {
+   "capture_pct": 82.353,
+   "cost_ms": 21997.524,
+   "quality": 0.890432
+  },
+  "on-policy cascade (gen only)": {
+   "capture_pct": 82.353,
+   "cost_ms": 20006.417,
+   "quality": 0.890432
+  }
+ },
+ "prompts": 54,
+ "switch_ms": {
+  "turbo": 3880.0,
+  "ultra": 11310.0,
+  "vector": 11260.0
+ }
+}
