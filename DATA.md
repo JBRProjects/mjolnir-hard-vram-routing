@@ -66,6 +66,29 @@ detail and the judge verdict when available.
 | `analysis/cost_quality.png` | the cost-vs-quality plot (core figure) |
 | `harness/switch_cost.json` | measured tier eviction+load cost per tier (`measure_switch.ps1`) |
 
+## On-policy cascade data (issue #2)
+
+| file | produced by |
+|---|---|
+| `harness/cascade_onpolicy.jsonl` | `harness/run_cascade.ps1` (live; one request = one cascade path) |
+| `analysis/cascade_report.md` | `analysis/report_cascade.py` (on-policy vs off-policy, same prompts) |
+| `analysis/cascade_results.json` | machine-readable snapshot of that comparison |
+
+Row format: `{id, task, prompt, split, reference, fn, tests, mode, attempts,
+final_tier, final_quality, gen_ms, switch_ms, reset_ms, setup_ms, total_ms,
+total_with_reset_ms}`. Each `attempts` entry holds `{tier, latency_ms, load_ms,
+accepted, quality, error, content, timings}`: `latency_ms` is wall-clock around
+the HTTP generation, `load_ms` is the measured eviction+resident-load time when
+the tier was switched into VRAM (zero for the first tier of a request),
+`accepted` is the runtime verifier verdict, and `quality` is metric-v2 on the
+actual generated output. `reset_ms` is the cost of making turbo resident again
+before the next request; `setup_ms` is the very first load of the run. Neither
+is charged to the cascade path, but both are recorded. `mode` is `live` for
+the committed data; mock rows say `mock` and are never results.
+
+These files are not yet present in the repo: the harness is mock-tested in CI,
+but the live GPU run has not happened.
+
 ## Verification
 
 The published numbers are not hand-copied: they are regenerated from the
@@ -88,9 +111,13 @@ evidence for the tier characterization and for the failure log; the cycle-1
 
 ## Not committed
 
-* mock/smoke artifacts (`harness/oracle_smoke*.jsonl`, `scoring/scores_smoke*.jsonl`):
+* mock/smoke artifacts (`harness/oracle_smoke*.jsonl`, `scoring/scores_smoke*.jsonl`,
+  `harness/cascade_onpolicy_smoke.jsonl`, `analysis/cascade_report_smoke.md`,
+  `analysis/cascade_results_smoke.json`):
   deterministic synthetic outputs for pipeline validation only — they are NOT
-  results and are regenerable with `harness/run_oracle.py --mock`;
+  results and are regenerable with `harness/run_oracle.py --mock` /
+  `harness/run_cascade.py --mock`;
+* `harness/cascade_bringup.log`: stdout of tier start/stop during a cascade run;
 * `*.pid`, `*.log.err`: stale process ids and empty stderr logs;
 * the engine, the model weights and the proprietary backend (`*.exe`, `*.gguf`,
   `core/`, `build-jve/`, ...) — closed for now, never pushed.

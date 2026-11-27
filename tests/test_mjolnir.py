@@ -9,6 +9,7 @@ Covers the pieces that the paper's numbers depend on:
 No third-party dependencies: runnable in CI without pytest.
 """
 import json, pathlib, subprocess, sys, tempfile
+from types import SimpleNamespace
 
 BASE = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE))
@@ -19,6 +20,7 @@ from scoring.exec_tests import run_tests, score_code_exec
 from scoring.score import v2_code, v2_factual, v2_reasoning
 from router.heuristic import route
 from router.cascade import cascade, cascade_verified, confidence_proxy, gate
+from harness.run_cascade import TierManager, run_prompt, verifier_artifact
 
 FAILS = []
 
@@ -139,6 +141,49 @@ def test_routers():
     check("gate accepts an answer for QA", gate("factual_qa", "Answer: Paris"))
 
 
+def test_onpolicy_cascade():
+    print("on-policy cascade harness")
+    mgr = TierManager(mock=True, switch_ms={"turbo": 3900.0, "vector": 11260.0, "ultra": 11310.0})
+    ms, setup = mgr.ensure("turbo")
+    check("first load is harness setup", setup and ms == 3900.0)
+    check("same tier costs nothing", mgr.ensure("turbo") == (0.0, False))
+    ms, setup = mgr.ensure("vector")
+    check("escalation pays the measured switch", not setup and ms == 11260.0)
+
+    args = SimpleNamespace(mock=True, n_predict=128, timeout=10)
+    code_row = {"id": "t_code", "task": "code_gen", "prompt": "add", "split": "test",
+                "reference": "", "fn": "add", "tests": [{"args": [1, 2], "expected": 3}]}
+    outputs = {"turbo": "```python\ndef add(a, b):\n    return a - b\n```",
+               "vector": "```python\ndef add(a, b):\n    return a + b\n```",
+               "ultra": "```python\ndef add(a, b):\n    return a + b\n```"}
+    TIERS = ["turbo", "vector", "ultra"]
+    def runner(row, tier):
+        return {"content": outputs[tier], "latency_ms": 1000.0 * (TIERS.index(tier) + 1), "error": None}
+    mgr = TierManager(mock=True, switch_ms={"turbo": 3900.0, "vector": 11260.0, "ultra": 11310.0})
+    rec = run_prompt(code_row, mgr, args, runner=runner)
+    check("verifier rejects failing unit tests at runtime", not rec["attempts"][0]["accepted"])
+    check("escalation stops at the first verified tier", rec["final_tier"] == "vector" and len(rec["attempts"]) == 2)
+    check("on-policy records the real quality", rec["final_quality"] == 1.0)
+    check("on-policy charges only the in-request switch", rec["switch_ms"] == 11260.0 and rec["reset_ms"] == 0.0)
+    check("first tier load recorded as setup", rec["setup_ms"] == 3900.0)
+
+    # a later request starts at turbo and pays the reset from the previous final tier
+    rec2 = run_prompt(code_row, mgr, args, runner=runner)
+    check("reset to turbo is recorded separately", rec2["reset_ms"] == 3900.0)
+
+    # QA verifier checks well-formedness, not correctness: a wrong but well-formed
+    # answer short-circuits the cascade. That is the behaviour the on-policy run
+    # is meant to expose (off-policy cannot see it).
+    qa_row = {"id": "t_qa", "task": "factual_qa", "prompt": "capital of France?", "split": "test",
+              "reference": "Paris", "fn": None, "tests": None}
+    qa_out = {"turbo": "Answer: London.", "vector": "Answer: Paris.", "ultra": "Answer: Paris."}
+    rec3 = run_prompt(qa_row, mgr, args, runner=lambda r, t: {
+        "content": qa_out[t], "latency_ms": 100.0, "error": None})
+    check("well-formed wrong answer stops the cascade", len(rec3["attempts"]) == 1)
+    check("final quality is the measured answer, not the presumed one", rec3["final_quality"] == 0.0)
+    check("verifier artefact mirrors the scorer", verifier_artifact(qa_row, "Answer: London.") == "London")
+
+
 def test_prompt_set():
     print("eval set")
     spec = subprocess.run([sys.executable, str(BASE / "eval_prompts" / "build_prompts_v2.py"), "--self-test"],
@@ -159,7 +204,7 @@ def test_prompt_set():
 
 def main():
     for t in (test_trim, test_extract_answer, test_extract_code, test_repair_code,
-              test_exec, test_scorer_v2, test_routers, test_prompt_set):
+              test_exec, test_scorer_v2, test_routers, test_onpolicy_cascade, test_prompt_set):
         t()
     if FAILS:
         print(f"\n{len(FAILS)} FAILURES: {FAILS}")

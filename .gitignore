@@ -15,6 +15,10 @@ harness/oracle_smoke_t.jsonl
 scoring/scores_smoke.jsonl
 scoring/scores_smoke_v2.jsonl
 scoring/scores_turbo_preview.jsonl
+harness/cascade_onpolicy_smoke.jsonl
+analysis/cascade_report_smoke.md
+analysis/cascade_results_smoke.json
+harness/cascade_bringup.log
 harness/*.pid
 harness/*.log.err
 # proprietary engine + weights — NEVER push (closed for now)

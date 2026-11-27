@@ -110,6 +110,20 @@ pays for every tier it attempts, and stops at the first tier the verifier
 accepts. This is the cheapest defensible cascade given the exposed interface,
 and it gives the paper a baseline that is not a strawman.
 
+That execution is OFF-POLICY: the attempted tiers' latency and quality come
+from the all-tiers oracle, and the verifier is applied in hindsight. The
+on-policy counterpart (`harness/run_cascade.py`, issue #2) walks the path on the
+hardware: one resident tier at a time, the verifier run on each generated
+output, and an eviction+load charged on every escalation (measured in
+`harness/switch_cost.json`). It records the tiers attempted, their latencies,
+the load times and the final quality per request, and reports the result next
+to the off-policy curve on the same prompts. The between-request reset to the
+cheap tier is recorded but kept out of the cascade-path cost, so the two curves
+are comparable; it is reported as a separate row. For QA/reasoning the runtime
+verifier can only check that a final answer is well-formed (the gold is not
+available to a router), which is weaker than the code verifier and is exactly
+the kind of assumption an on-policy run is meant to expose.
+
 ## 7. Using your existing infra as the testbed
 
 - Turbo/vector/ultra already give you three tiers with genuinely different architectures (dense vs. hybrid SSM), not just three sizes of the same model — this is a stronger claim than most routing papers get to make (they usually vary only parameter count).

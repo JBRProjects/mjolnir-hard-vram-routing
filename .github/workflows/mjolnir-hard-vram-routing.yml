@@ -28,6 +28,7 @@ jobs:
           eval_prompts/build_legacy_gold.py
           harness/run_oracle.py
           harness/merge_tiers.py
+          harness/run_cascade.py
           scoring/extract.py
           scoring/exec_tests.py
           scoring/score.py
@@ -37,6 +38,7 @@ jobs:
           router/budget_router.py
           analysis/make_plot.py
           analysis/report.py
+          analysis/report_cascade.py
           analysis/tier_table.py
           analysis/verify_results.py
           tests/test_mjolnir.py
@@ -116,4 +118,27 @@ jobs:
           curve = json.loads(pathlib.Path('router/budget_curve.json').read_text())
           assert len(curve) >= 3, curve
           print("v2 pipeline checks OK")
+          EOF
+
+      - name: Mock on-policy cascade (no GPU, no server)
+        run: |
+          python harness/run_cascade.py --mock --split test --limit 12 \
+            --out harness/cascade_onpolicy_smoke.jsonl
+          python analysis/report_cascade.py --onpolicy harness/cascade_onpolicy_smoke.jsonl \
+            --scores scoring/scores_smoke_v2.jsonl \
+            --out analysis/cascade_report_smoke.md --json analysis/cascade_results_smoke.json
+          python - <<'EOF'
+          import json, pathlib
+          rows = [json.loads(l) for l in pathlib.Path('harness/cascade_onpolicy_smoke.jsonl').read_text().splitlines() if l.strip()]
+          assert len(rows) == 12, len(rows)
+          assert all(r['mode'] == 'mock' for r in rows), 'mock rows must be labelled'
+          assert all(r['attempts'] and r['final_tier'] in ('turbo', 'vector', 'ultra') for r in rows)
+          assert all(set(('id', 'latency_ms', 'load_ms', 'accepted', 'quality')) <= set(a) for r in rows for a in r['attempts'])
+          assert all(abs(sum(a['latency_ms'] for a in r['attempts']) - r['gen_ms']) < 0.2 for r in rows)
+          report = pathlib.Path('analysis/cascade_report_smoke.md').read_text()
+          assert 'MOCK DATA' in report and 'on-policy cascade' in report, report[:400]
+          snap = json.loads(pathlib.Path('analysis/cascade_results_smoke.json').read_text())
+          assert snap['mode'] == 'mock' and snap['prompts'] == 12, snap
+          assert 'on-policy cascade (+ measured switch)' in snap['policies'], snap['policies']
+          print('on-policy cascade mock pipeline OK')
           EOF

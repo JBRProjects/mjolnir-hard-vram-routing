@@ -293,6 +293,53 @@ switching is not free — it is small here only because the models are small
 enough to load in seconds and the tiers are few.
 
 
+#### 2.4c On-policy cascade: harness ready, live numbers pending (issue #2)
+
+Every cascade number above is **off-policy**: the policy picks a tier, then the
+latency and quality of that tier are read out of the all-tiers oracle file. For
+the cascade that hides the one thing a reviewer will ask about — the path is
+actually walked on hardware, with the verifier running at generation time and
+the resident tier being evicted on every escalation.
+
+`harness/run_cascade.py` (driver: `harness/run_cascade.ps1`) now runs that path
+for real:
+
+1. make turbo resident, generate, run the task verifier on the *generated*
+   output (unit tests for code, well-formed answer for QA/reasoning);
+2. if it is rejected, kill the resident tier, load the next one, measure the
+   load time, generate and verify again; ultra is the forced fallback;
+3. record every attempt — tier, generation latency, load time, verifier
+   verdict, metric-v2 quality — and the reset-to-turbo cost before the next
+   request.
+
+The cost is deliberately reported in three rows so the comparison is exact:
+
+| row | what it charges |
+|---|---|
+| on-policy (gen only) | generation latency of the tiers actually attempted |
+| on-policy (+ measured switch) | adds the in-request eviction+load times |
+| on-policy (+ reset to turbo) | also adds the between-request reset, reported separately because the off-policy model does not charge it |
+
+`analysis/report_cascade.py` puts those rows next to the off-policy cascade on
+the **same prompt ids**, with the random floor and oracle ceiling recomputed on
+that same subset. The harness and the report are exercised end-to-end in CI
+with labelled mock data; the mock numbers are not results and are excluded
+from this document. The live run has not been collected yet, so no on-policy
+quality or cost is claimed here.
+
+```bash
+powershell -File harness/run_cascade.ps1            # held-out test split, live GPU
+# writes harness/cascade_onpolicy.jsonl, analysis/cascade_report.md,
+#        analysis/cascade_results.json
+```
+
+A structural caveat the design makes visible: for QA/reasoning there is no
+gold answer available at runtime, so the verifier only checks that a final
+answer *exists*. A fluent but wrong turbo answer therefore stops the cascade at
+turbo. The code verifier is exact (it executes the task's unit tests). The live
+run will quantify how often the cheap, well-formed-but-wrong path is taken.
+
+
 #### 2.5 Judge validation (secondary metric) — negative result
 
 `scoring/score.py --judge-url ... --judge-mode all` grades the tiers with a

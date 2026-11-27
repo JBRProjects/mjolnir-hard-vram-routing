@@ -30,14 +30,18 @@ eval_prompts/  # build_prompts.py      -> cycle-1 set (180 rows, 20 distinct ite
 harness/       # run_oracle.py  - all tiers x all prompts, latency + output
                # run_cycle2.ps1 - scripted live cycle for the v2 prompt set
                # finalize_cycle2.ps1 - merge + score + train + plot + report in one go
+               # run_cascade.py / run_cascade.ps1 - ON-POLICY verified cascade
+               #   (real tier switches, verifier at runtime, per-request record)
+               # switch_cost.json - measured eviction+load cost per tier
 scoring/       # score.py      - correctness primary (metric v2), judge secondary
                # extract.py    - format-neutral answer/code extraction + semantic matching
                # exec_tests.py - sandboxed execution of candidate code against unit tests
 router/        # heuristic.py, cascade.py (confidence gate + verified gate), learned.py,
                # budget_router.py (cost-aware router, quality/cost frontier)
-analysis/      # make_plot.py  - cost vs quality
-               # report.py     - regenerates every RESULTS table from live data
-               # tier_table.py - per-tier latency/throughput table
+analysis/      # make_plot.py       - cost vs quality
+               # report.py          - regenerates every RESULTS table from live data
+               # report_cascade.py  - on-policy vs off-policy cascade, same prompts
+               # tier_table.py      - per-tier latency/throughput table
 tests/         # test_mjolnir.py - unit checks (also run in CI)
 SPEC.md        # full spec
 RESULTS.md     # numbers as they land
@@ -80,6 +84,24 @@ python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores.jsonl 
 python router/learned.py
 python analysis/make_plot.py
 ```
+
+On-policy cascade (issue #2, needs the live GPU and `harness/switch_cost.json`):
+
+```bash
+powershell -File harness/run_cascade.ps1          # held-out test split, real tier switches
+# equivalent Python driver:
+python harness/run_cascade.py --split test --out harness/cascade_onpolicy.jsonl
+python analysis/report_cascade.py --onpolicy harness/cascade_onpolicy.jsonl
+# -> analysis/cascade_report.md + analysis/cascade_results.json
+```
+
+The on-policy harness starts with turbo resident, generates, runs the task
+verifier at runtime, and only on rejection kills the resident tier and loads
+the next one. It records every attempt (tier, generation latency, measured load
+time, verifier verdict, metric-v2 quality) and the reset-to-turbo cost between
+requests. `report_cascade.py` places those numbers next to the off-policy
+cascade on the **same** prompts. `--mock` exercises the same pipeline with
+synthetic outputs; mock rows are labelled and are not results.
 
 Cycle 1 (legacy prompt set and metric):
 
@@ -141,9 +163,14 @@ measured too (3.9 s turbo / 11.3 s vector / 11.3 s ultra), and charged to the
 cascade it costs +9.6%. Full tables in RESULTS.md; the numbers are regenerated
 from the committed data and checked in CI (`analysis/verify_results.py`).
 
+The on-policy harness for #2 is implemented and mock-tested in CI
+(`harness/run_cascade.py`, `analysis/report_cascade.py`), but its **live numbers
+are not collected yet**: they require a run on the 4 GB GPU. No synthetic
+numbers are published in RESULTS.md.
+
 ## Next steps (filed as issues)
 
-* [#2 On-policy evaluation of the verified cascade](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/2) - the cascade numbers are off-policy and ignore the measured tier-switch cost.
+* [#2 On-policy evaluation of the verified cascade](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/2) - harness implemented; pending the live run that exercises the real tier switches and the verifier at runtime.
 * [#3 Eval set v3](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/3) - more distinct items, harder slices, longer prompts, a long-context slice.
 * [#4 Judge-based secondary metric](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/4) - the local tiers cannot follow judge instructions, so the secondary metric needs an external grader.
 
