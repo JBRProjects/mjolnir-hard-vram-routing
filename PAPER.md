@@ -49,8 +49,8 @@ already on disk, and only a subset can be resident. The interesting question is
 therefore *orchestration*: which heterogeneous local model should answer this
 query when paying for a bigger model also means evicting the current one?
 
-Our testbed is a real instance of this setting: one NVIDIA T500 (4 GB VRAM
-class) hosting three tiers whose measured bottlenecks differ fundamentally —
+Our testbed is a real instance of this setting: one NVIDIA T500 laptop GPU
+(4 GB VRAM) hosting three tiers whose measured bottlenecks differ fundamentally —
 turbo is GPU matmul-bound, vector is dequant/CPU-IO-bound with weights mostly
 off-GPU, and ultra is a hybrid SSM/attention model with high latency variance.
 Most routing work varies only parameter count and can afford elastic serving;
@@ -316,7 +316,7 @@ metric stands on its own precisely because a reviewer can recompute it.
 
 ## 5. Limitations
 
-- **One hardware class.** A single NVIDIA T500 (T4-class, ~4 GB VRAM). Absolute
+- **One hardware class.** A single NVIDIA T500 laptop GPU with 4 GB VRAM. Absolute
   latencies, load times and hence the cost frontier are hardware-specific; the
   drift normalization shows even one machine changes materially across weeks.
 - **Small evaluation.** 180 distinct prompts, 54 held out; three task slices,
