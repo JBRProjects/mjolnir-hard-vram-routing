@@ -3,7 +3,7 @@
 > *Whosoever routes this query, if he be worthy, shall possess the power of Thor - measured, not simulated.*
 > Cost-aware per-query routing across heterogeneous local model tiers on fixed-VRAM hardware.
 
-Working paper title: *Cost-Aware Routing Across Heterogeneous Local Model Tiers on Fixed-VRAM Hardware*
+Working paper title: *The Metric Decides: Measurement Lessons from Cost-Aware Routing Across Heterogeneous Local Model Tiers under a Fixed VRAM Budget* (`PAPER.md`, LaTeX in `paper.tex`)
 
 ## One-line pitch
 
@@ -45,7 +45,8 @@ analysis/      # make_plot.py       - cost vs quality
 tests/         # test_mjolnir.py - unit checks (also run in CI)
 SPEC.md        # full spec
 RESULTS.md     # numbers as they land
-PAPER.md       # working-paper draft (the narrative)
+PAPER.md       # working-paper narrative (measurement-first)
+paper.tex      # LaTeX version for workshop / arXiv
 DATA.md        # manifest of the committed live measurements (off-site backup)
 ```
 

@@ -1,0 +1,453 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\title{The Metric Decides: Measurement Lessons from Cost-Aware Routing\\
+       Across Heterogeneous Local Model Tiers under a Fixed VRAM Budget}
+\author{Anonymous (MJ{\o}lnir project)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Given a fixed, small memory budget and locally-hosted models with very different
+cost/quality/architecture profiles (dense transformer vs hybrid SSM), learn a
+routing policy $r(x) \to \text{tier}$ per query and measure how close it gets to
+the oracle Pareto frontier --- using real hardware numbers.
+
+This paper's main finding is about the \emph{measurement}, not the router. On a
+single NVIDIA T500 laptop GPU (4~GB VRAM) hosting a dense 3B transformer, a
+sharded 8B dense model and a sharded 9B hybrid SSM/attention model, a
+format-sensitive metric made the oracle collapse onto the cheapest tier, and an
+eval set with only 20 distinct items leaked across the train/test split. Both
+produced a clean-looking conclusion: route everything to the cheapest tier.
+Rebuilding the metric around format-neutral extraction and executable unit tests,
+and replacing the eval set with 180 distinct items, reverses it: on 54 held-out
+prompts random routing scores 0.718 and the oracle 0.927; the cheapest tier is no
+longer best on code or reasoning.
+
+Against that repaired measurement, a cascade gated on a task-specific verifier
+captures \textbf{82.4\%} of the oracle gap at quality 0.890, and a cost-aware
+learned router reaches the same quality for 4.3~s less. These are modest effects:
+the paired bootstrap difference against always-ultra is $+0.019$ with 95\% CI
+$[-0.056,+0.093]$, and a static task-type table reaches 0.872 at lower cost than
+always-ultra. An on-policy run with real tier eviction reproduces the off-policy
+tier path on 54/54 prompts under greedy decoding --- validating cost accounting,
+not the verifier as an independent claim --- and shows that the recorded latency
+drift is largely machine state. A judge-based secondary metric was explored and
+found unreliable at this scale (chat judge: 29/60 parsable verdicts, kappa
+0.009). We contribute an auditable measurement pipeline, the negative results
+that changed what the paper can claim, and a routing instantiation whose
+headline effect is smaller than the measurement lessons.
+\end{abstract}
+
+\section{Introduction}
+
+Much efficient-inference work assumes a serving cluster with reversible cost,
+though not all of it: Hybrid LLM explicitly considers an edge-versus-cloud
+split. Our deployment is the stricter case --- the memory budget $B$ is fixed and
+small, the models are already on disk, and only a subset can be resident. The
+question is \emph{orchestration}: which heterogeneous local model should answer
+this query when paying for a bigger model also means evicting the current one?
+
+We built MJ{\o}lnir, a per-query router over three tiers behind one HTTP
+interface, and measured it against a hindsight oracle. The router was not the
+hard part. The metric that defined ``correct'' rewarded output \emph{format},
+and the eval set contained only 20 distinct items repeated under cosmetic
+suffixes. Fixing both changed the direction of the result. We therefore present
+a measurement study with a routing instantiation: a format-neutral,
+execution-based metric and a self-checking, leakage-free eval set
+(Section~\ref{sec:method}); the negative results that invalidated a first,
+apparently strong conclusion (Section~\ref{sec:measure}); an auditable router
+comparison with missing baselines, bootstrap intervals, measured switch cost and
+an on-policy validation (Section~\ref{sec:results}); and an explicit account of
+what remains unresolved (Sections~\ref{sec:limits},~\ref{sec:future}, Appendix~A).
+
+\section{Related work}
+
+\paragraph{LLM cascades.} FrugalGPT (Chen, Zaharia \& Zou, 2023/2024)
+introduced learned cheap-to-expensive chains over API models, reporting up to
+98\% cost reduction at matched quality. Mixture-of-Thoughts cascades (Yue et
+al., 2023) escalate using consistency across reasoning representations; AutoMix
+(Madaan et al., 2023) uses self-verification and a POMDP escalation policy. Our
+cascade is similar in shape but different in what it pays: local models, one
+resident at a time, with a measured eviction/load cost (3.9~s / 11.3~s /
+11.3~s), and a task-specific executable verifier for code rather than a learned
+quality estimator.
+
+\paragraph{Model routing.} RouteLLM (Ong et al., 2024/2025) trains routers from
+preference data; Hybrid LLM (Ding et al., 2024) learns quality-aware routing
+between local and cloud models; RouterBench (Hu et al., 2024) provides oracle and
+cost--quality evaluation for multi-LLM routers. These settings assume both
+models are available at call time. Under a hard memory budget the router is also
+a residency decision, and a naive prompt-feature router can be \emph{worse than
+random} because it ignores the measured tier profile.
+
+\paragraph{Mixture-of-experts and limited-memory serving.} Sparse MoE (Shazeer
+et al., 2017) and Switch Transformers (Fedus et al., 2022) route computation
+\emph{inside} a model with identical experts; we route \emph{whole models} per
+query under a fixed VRAM ceiling. LLM in a flash (Alizadeh et al., 2023/2024)
+streams weights under limited memory; we keep whole tiers on disk and make
+residency a routing choice.
+
+\paragraph{Speculative decoding.} Leviathan et al. (2023) and Chen et al. (2023)
+use a small drafter and a large verifier at token granularity. Our work is
+query-level routing; the two are natural complements (Section~\ref{sec:future}).
+
+\section{Testbed and measurement protocol}
+\label{sec:method}
+
+\subsection{Tiers}
+
+All tiers are served by one engine through \texttt{GET /health},
+\texttt{POST /completion} and \texttt{POST /v1/chat/completions}. The operating
+point is identical for every tier: \texttt{-c 2048 -b 256 -ub 256 -t 4 -tb 4
+-np 1}, temperature 0, \texttt{n\_predict} 128, one tier resident at a time.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llllrr}
+\toprule
+tier & model & architecture & ctx & latency (s) & tok/s \\
+\midrule
+turbo & qwen2 3B, one file & dense 36L, matmul-bound & 32,768 & 20.3 & 6.54 \\
+vector & qwen3 8B, 6 shards & dense + YaRN 4x, dequant/IO & 131,072 & 49.6 & 2.67 \\
+ultra & qwen35 9B, 7 shards & hybrid SSM128 + attn/4 + MTP1 & 1,048,576 & 49.9 & 2.59 \\
+\bottomrule
+\end{tabular}
+\caption{Tiers and mean latency/throughput on the v2 prompt set.}
+\end{table}
+
+The tiers differ simultaneously in size, family, training, quantization and
+context length, so ``we vary architecture'' describes the testbed, not a
+controlled variable.
+
+\subsection{Formalization}
+
+Tiers $M=\{m_1,\ldots,m_k\}$ have measured cost $c_i$ (latency, folding in
+generation and switching) and per-query quality $q_i(x)$. Budget $B$ is a hard
+VRAM ceiling permitting only a subset of tiers to be resident, so a tier choice
+implies a residency cost. A router $r(x)\to i$ is chosen before generation and
+must be cheap relative to it. The objective is maximum quality at a latency
+budget, or minimum cost at a quality floor. The oracle picks the cheapest tier
+achieving maximum quality in hindsight; random routing is a sanity floor.
+Oracle-gap capture is $(Q_{\text{policy}}-Q_{\text{random}})/(Q_{\text{oracle}}-Q_{\text{random}})$.
+
+\subsection{Harness}
+
+\begin{itemize}
+\item \emph{Offline oracle}: bring one tier up, run all 180 prompts, record raw
+  completion, latency and engine timings, kill the tier, merge. 540/540 tier-runs
+  succeeded, zero errors (2026-11-11).
+\item \emph{Switch cost}: process launch to \texttt{/health} 200 at the operating
+  point. These are warm page-cache timings, not cold starts.
+\item \emph{On-policy cascade}: make turbo resident, generate, verify the
+  generated output; on rejection kill and load the next tier, measure the load,
+  generate and verify again; ultra is the forced fallback. Every attempt records
+  its tier, generation latency, load time, verifier verdict and metric-v2
+  quality, plus the reset-to-turbo cost before the next request.
+\item \emph{Verification}: raw data and scores are committed; report scripts
+  regenerate and check every published number. Mock pipelines are labelled and
+  excluded from results.
+\end{itemize}
+
+\subsection{Metric v2 and the eval set}
+\label{sec:metric}
+
+Metric v1 required a literal \texttt{Answer:} line and scored code by identifier
+overlap with the reference. Metric v2: (i) trim the model's own conversation
+continuation, since tiers are completion-style models that keep talking;
+(ii) extract a final answer from any surface form and compare it to gold
+semantically (case, punctuation, articles, units, numeric equality, short
+containment); (iii) for code, \emph{execute} the candidate against unit tests in
+a sandbox and score the fraction passed. \texttt{repair\_code} recovers the
+longest parseable function prefix from truncated repetitions, and extraction
+anchors on the requested function name when prose prefixes the code. Both fixes
+materially changed live scores and are not yet ablated per tier.
+
+The eval set has 180 \emph{distinct} items (60 factual QA, 60 code, 60
+reasoning), 126 train / 54 test, no item in both splits; gold answers for
+reasoning, function names and unit tests for code. Test expectations are derived
+by executing the reference solution at build time, with a self-test that fails
+the build if a reference disagrees with its tests. The v1 set had only 20
+distinct items repeated with cosmetic suffixes. The new split is deterministic
+and stratified but \emph{not group-aware}: 62 train--test prompt pairs exceed
+0.8 string similarity, mostly from shared instruction templates.
+
+\subsection{Policies}
+
+Random; heuristic (prompt length and keywords); confidence cascade; verified
+cascade (unit tests for code, well-formed answer for QA/reasoning, every
+attempted tier paid for); learned oracle-tier classifier (logistic regression,
+seven prompt features); cost-aware learned router
+$\arg\max_t [P(\text{correct}\mid x,t)-\lambda c_t]$ with $\lambda=0.1$ chosen
+on train against a $1.2\times$ train-oracle budget; oracle.
+
+\section{Measurement findings (the main result)}
+\label{sec:measure}
+
+\subsection{The metric reversed the conclusion}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llrrr}
+\toprule
+task & metric & turbo & vector & ultra \\
+\midrule
+factual & v1 (substring) & 0.967 & 0.817 & 0.983 \\
+factual & v2 (semantic) & 0.967 & 0.750 & 0.983 \\
+code & v1 (identifier overlap) & 0.525 & 0.300 & 0.450 \\
+code & v2 (unit tests) & 0.800 & 0.043 & 0.700 \\
+reasoning & v1 (Answer line) & 0.525 & 0.250 & 0.258 \\
+reasoning & v2 (gold answer) & 0.400 & 0.417 & \textbf{0.600} \\
+\bottomrule
+\end{tabular}
+\caption{Same cycle-1 completions re-scored under v1 and v2.}
+\end{table}
+
+Under v1, turbo led ultra on reasoning 0.525 vs 0.258 purely because of
+markdown formatting; under v2, ultra leads 0.600 vs 0.400. On the fresh v2 set,
+per-task quality over 180 prompts is: code 0.659 / 0.143 / \textbf{0.968};
+reasoning 0.783 / 0.550 / \textbf{0.817}; factual 0.917 / 0.733 / 0.917. The
+oracle picks turbo on 146/180 (81.1\%), ultra on 28 (15.6\%) and vector on 6
+(3.3\%).
+
+\subsection{The eval set manufactured the first result}
+
+The cycle-1 set had 10 distinct factual questions, 5 code tasks and 5 reasoning
+questions repeated 6/12/12 times with cosmetic suffixes. The 70/30 split placed
+variants of the same item on both sides, so the effective sample size was 20.
+The ``route everything to turbo'' conclusion was both a metric artefact and a
+leakage artefact. Cycle 2 replaced the measurement, not the router.
+
+\subsection{Metric tuning remains a limitation}
+
+\texttt{repair\_code} moved turbo's cycle-1 code score from 0.517 to 0.800;
+function-name anchoring moved it from 0.662 to 0.827 on live v2 data. These are
+post-hoc fixes made after inspecting outputs. Ultra's 0.968 code score under a
+128-token cap is unusually high, and the lenient matcher credits vector's
+invented follow-up Q\&A when it contains the gold word. Neither effect is
+quantified with an ablation, so the metric is defensible but not fully audited.
+
+\section{Routing results as an instantiation}
+\label{sec:results}
+
+\subsection{Policy comparison (held-out 54 prompts)}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+policy & cost (ms) & quality & capture \\
+\midrule
+random & 42,016.9 & 0.718 & 0.0\% (floor) \\
+heuristic & 41,675.5 & 0.444 & $-130.1\%$ \\
+cascade (confidence gate) & 20,757.0 & 0.773 & 26.5\% \\
+cascade (verified gate) & 34,985.9 & \textbf{0.890} & \textbf{82.4\%} \\
+cascade (verified + switch) & 38,329.6 & 0.890 & 82.4\% \\
+learned (oracle-tier classifier) & 21,466.6 & 0.792 & 35.3\% \\
+learned (cost-aware, $\lambda=0.1$) & 30,699.0 & \textbf{0.890} & \textbf{82.4\%} \\
+oracle & 25,737.3 & 0.927 & 100\% (ceiling) \\
+\bottomrule
+\end{tabular}
+\caption{Router comparison on the held-out split.}
+\end{table}
+
+The heuristic loses to random because it routes mid-length prompts to vector,
+the weakest tier on code; the classifier mostly learns the 81\%-turbo prior.
+The cost-aware pair model's frontier (cost ms / quality, $\lambda=0,0.05,0.1,
+0.2,0.4$) is 50.4k/0.872 $\to$ 37.0k/0.872 $\to$ 30.7k/0.890 $\to$ 23.5k/0.773
+$\to$ 20.8k/0.773; the selected point reaches about 96\% of oracle quality for
+about $1.2\times$ oracle cost.
+
+\subsection{Missing baselines and uncertainty}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+policy & quality (95\% CI) & cost (ms) & capture \\
+\midrule
+always-turbo & 0.773 [0.662, 0.880] & 20,757.0 & 26.5\% \\
+always-vector & 0.407 [0.278, 0.537] & 51,597.5 & $-147.8\%$ \\
+always-ultra & 0.872 [0.779, 0.954] & 50,361.6 & 73.5\% \\
+static task rule & 0.872 [0.779, 0.951] & 41,176.0 & 73.5\% \\
+verified cascade (+ switch) & 0.890 [0.806, 0.963] & 38,329.6 & 82.4\% \\
+oracle & 0.927 [0.858, 0.981] & 25,737.3 & 100.0\% \\
+\bottomrule
+\end{tabular}
+\caption{Baselines and bootstrap CIs from committed scores (10,000 resamples,
+seed 20261127). The static rule is code/reasoning $\to$ ultra, QA $\to$ turbo;
+it performs identically with metadata labels or prompt-derived labels.}
+\end{table}
+
+Always-ultra scores 0.872 \emph{on the test split} (the all-180 mean is higher),
+below the cascade, but the paired bootstrap difference is $+0.019$ with 95\% CI
+$[-0.056,+0.093]$: the quality advantage is not established at $n=54$; the cost
+difference (38.3~s vs 50.4~s) is firmer. The static rule needs no metadata because
+\texttt{budget\_router.prompt\_type} infers type from prompt regexes. The learned
+router's extra $\sim$0.019 is suggestive, not significant.
+
+\subsection{Memory budget and on-policy validation}
+
+Only one tier fits; escalation evicts and loads the next tier: 3.9~s (turbo),
+11.3~s (vector), 11.3~s (ultra). Charging this per escalation moves the verified
+cascade from 34,985.9 to 38,329.6~ms at unchanged quality (+9.6\%).
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+policy & cost (ms) & quality \\
+\midrule
+off-policy (+ recorded switch) & 38,329.6 & 0.890 \\
+off-policy, normalized (+ switch) & 21,880.8 & 0.890 \\
+on-policy (+ measured switch) & 21,470.9 & 0.890 \\
+on-policy (+ reset to turbo) & 21,997.5 & 0.890 \\
+\bottomrule
+\end{tabular}
+\caption{Off-policy vs on-policy cascade on the same 54 prompts.}
+\end{table}
+
+The live path picked the same final tier as the off-policy cascade on 54/54
+prompts, with 8 escalations and byte-identical turbo generations. Under greedy
+decoding and a deterministic verifier this is expected: it validates determinism
+and live cost accounting, \emph{not} the verifier as an independent claim. The
+raw 35.0~s $\to$ 20.0~s drop is machine drift: decoded tokens were 0.62$\times$
+(turbo) / 0.53$\times$ (vector, ultra) and loads 0.44$\times$ of recorded values.
+The normalization ratios come from the same live run, so the $\sim$2\% agreement
+is partly by construction; the current engine binary dates from 2026-11-19,
+between the collection dates, and no historical hash was archived.
+
+Across the live run vector was attempted 8 times and accepted 0 times; final
+tiers were turbo 46/54 and ultra 8/54, never vector. Because vector answers code
+in prose rather than defining the function --- the same format failure that
+invalidated metric v1 --- and all tiers used completion-style endpoints, the
+defensible claim is ``vector failed under this prompting'', not that it is
+intrinsically dominated. Chat-endpoint probes for vector and ultra are future work.
+
+\section{Limitations}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{One hardware class.} One NVIDIA T500 laptop GPU with 4~GB VRAM;
+  latency and the cost frontier are hardware-specific, and even one machine
+  changed across weeks.
+\item \textbf{Small evaluation.} 180 distinct prompts, 54 held out; 2--4 unit
+  tests per code item; wide bootstrap CIs; saturated factual slice; split not
+  group-aware (62 train--test pairs $>0.8$ similarity).
+\item \textbf{Verifier not deployable.} Code acceptance uses the dataset's
+  hidden unit tests, the same tests that score quality; QA/reasoning can only
+  check well-formedness at runtime.
+\item \textbf{Judge reliability unresolved.} Both local judge paths failed
+  (Appendix~A); the external API path is untested.
+\item \textbf{Engine and cache confounds.} Binary mtime between runs, no archived
+  hash, warm-cache switch timings, no CPU/RAM/disk/OS/power-plan record.
+\item \textbf{Architecture not isolated, metric tuned post-hoc, leniency
+  unquantified, 128-token cap;} see Sections~\ref{sec:method},~4.3.
+\item \textbf{Incomplete cost rows.} Only the cascade is charged tier switches;
+  learned and oracle policies are not.
+\item \textbf{Three tiers} is an instantiation, not a general solution.
+\end{itemize}
+
+\section{Future work}
+\label{sec:future}
+
+\begin{enumerate}
+\item \textbf{Eval set v3}: more distinct items, harder slices, 8--12 unit tests
+  per code task including edge cases, multi-step reasoning, and a long-context
+  slice to exercise the KV-swap regime.
+\item \textbf{Deployable verification}: visible/hidden test splits or
+  model-generated tests; probe vector and ultra through the chat endpoint for code.
+\item \textbf{Cleaner cost claims}: same-day oracle and on-policy collection with
+  a hashed engine binary, controlled cache state, system telemetry, and switches
+  charged to all moving policies.
+\item \textbf{Evaluation rigor}: group-aware splits, near-duplicate audit,
+  repeated/grouped splits with CIs, strict-vs-lenient matching and
+  \texttt{repair\_code} ablations per tier.
+\item \textbf{External API judge}: run the implemented grader backend with a
+  configured key and report agreement/kappa against the primary metric.
+\item \textbf{Speculative-decoding extension}: use the cheap tier as a token-level
+  drafter and the larger tier as verifier on the same fixed-VRAM hardware,
+  amortising residency across tokens rather than per query.
+\end{enumerate}
+
+\section{Conclusion}
+
+The strongest contribution is not a router but a measurement: the metric and the
+eval set decided what the first experiment appeared to show. After repairing
+both, routing headroom is real but modest --- a verifier-gated cascade captures
+82.4\% of the oracle gap at lower cost than always-ultra, though its quality
+advantage is not significant at $n=54$. An on-policy run with real tier switches
+confirms the cost accounting under greedy decoding and exposes how much of the
+apparent speedup was machine drift. Judge-based validation failed twice. We
+argue for execution-based, reviewer-checkable metrics and for publishing the
+negative measurements that change what a paper can claim.
+
+\appendix
+\section{Judge validation (negative results)}
+
+Through \texttt{/completion}, ultra opens a \texttt{<think>} block and spends an
+8-token verdict budget on reasoning (3/24 parsable); with 64 tokens a judgement
+costs about 70~s. Turbo answers immediately (35/36 parsable) but its verdicts
+contradict their own explanations; agreement 0.543. The report originally said
+kappa was undefined: that was a bug in \texttt{judge\_agreement}, which summed
+all four combinations of the two marginals (identically 1) instead of the
+matching categories. The corrected kappa is \textbf{0.239} over 35 judged
+tier-runs.
+
+The chat endpoint applies a chat template and follows a strict grader
+instruction on short sanity prompts (4/4). On the committed oracle (turbo, 60
+calls, mode \texttt{all}) only 29/60 replies were parsable within the token
+budget; on those, agreement was 0.448 and kappa \textbf{0.009} (chance). Raw
+replies are cached, so the run replays offline with zero calls. Some
+disagreements are informative: vector's invented follow-up Q\&A contains gold
+words that the lenient matcher credits and a grader rejects. An external
+OpenAI-compatible grader backend is implemented but untested (no API key), and
+no external agreement number is claimed.
+
+\section{Reproducibility}
+
+Collection: \texttt{harness/run\_cycle2.ps1}; scoring: \texttt{scoring/score.py};
+reports: \texttt{analysis/report.py}, \texttt{report\_cascade.py},
+\texttt{review\_baselines.py}; verification: \texttt{analysis/verify\_results.py}.
+Unit checks and labelled mock pipelines run in CI without a GPU or API key.
+
+\begin{thebibliography}{99}
+\bibitem{frugalgpt} Chen, L., Zaharia, M., \& Zou, J. (2023/2024).
+  \emph{FrugalGPT: How to Use Large Language Models While Reducing Cost and
+  Improving Performance}. arXiv:2305.05176; TMLR 2024.
+\bibitem{routellm} Ong, I., Almahairi, A., Wu, V., Chiang, W.-L., Wu, T.,
+  Gonzalez, J. E., Kadous, M. W., \& Stoica, I. (2024/2025).
+  \emph{RouteLLM: Learning to Route LLMs with Preference Data}.
+  arXiv:2406.18665; ICLR 2025.
+\bibitem{hybridllm} Ding, D., Mallick, A., Wang, C., Sim, R., Mukherjee, S.,
+  R{\"u}hle, V., Lakshmanan, L. V. S., \& Awadallah, A. H. (2024).
+  \emph{Hybrid LLM: Cost-Efficient and Quality-Aware Query Routing}.
+  arXiv:2404.14618; ICLR 2024.
+\bibitem{mot} Yue, M., Zhao, J., Zhang, M., Du, L., \& Yao, Z. (2023).
+  \emph{Large Language Model Cascades with Mixture of Thoughts Representations
+  for Cost-efficient Reasoning}. arXiv:2310.03094.
+\bibitem{automix} Madaan, A. et al. (2023). \emph{AutoMix: Automatically Mixing
+  Language Models}. arXiv:2310.12963.
+\bibitem{routerbench} Hu, Q. J. et al. (2024). \emph{RouterBench: A Benchmark for
+  Multi-LLM Routing System}. arXiv:2403.12031.
+\bibitem{flash} Alizadeh, K. et al. (2023/2024). \emph{LLM in a Flash: Efficient
+  Large Language Model Inference with Limited Memory}. ACL 2024.
+\bibitem{moe} Shazeer, N., Mirhoseini, A., Maziarz, K., Davis, A., Le, Q.,
+  Hinton, G., \& Dean, J. (2017). \emph{Outrageously Large Neural Networks: The
+  Sparsely-Gated Mixture-of-Experts Layer}. ICLR 2017.
+\bibitem{switch} Fedus, W., Zoph, B., \& Shazeer, N. (2022).
+  \emph{Switch Transformers: Scaling to Trillion Parameter Models with Simple
+  and Efficient Sparsity}. JMLR 2022.
+\bibitem{specleviathan} Leviathan, Y., Kalman, M., \& Matias, Y. (2023).
+  \emph{Fast Inference from Transformers via Speculative Decoding}. ICML 2023.
+\bibitem{specchen} Chen, C., Borgeaud, S., Irving, G., Lespiau, J.-B., Sifre,
+  L., \& Jumper, J. (2023). \emph{Accelerating Large Language Model Decoding
+  with Speculative Sampling}. ICML 2023.
+\end{thebibliography}
+
+\end{document}

@@ -1,8 +1,9 @@
-# Cost-Aware Routing Across Heterogeneous Local Model Tiers on Fixed-VRAM Hardware
+# The Metric Decides: Measurement Lessons from Cost-Aware Routing Across Heterogeneous Local Model Tiers under a Fixed VRAM Budget
 
-Working paper. All numbers are produced from the committed measurements in
-`RESULTS.md` and checked by `analysis/verify_results.py`; this file is the
-narrative. Version: 2026-11-27.
+Working paper (workshop submission; arXiv preprint). This file is the narrative;
+all numbers come from the committed measurements in `RESULTS.md` and are
+checked by `analysis/verify_results.py`. A LaTeX version is in `paper.tex`.
+Version: 2026-11-27.
 
 ## Abstract
 
@@ -11,122 +12,99 @@ cost/quality/architecture profiles (dense transformer vs hybrid SSM), learn a
 routing policy `r(x) -> tier` per query and measure how close it gets to the
 oracle Pareto frontier — using real hardware numbers.
 
-Production routing literature assumes elastic compute: when a query is hard,
-more capacity is bought. Personal-scale local inference inverts that assumption.
-A single 4 GB GPU must host a stack of models that differ not only in size but
-in *architecture* — a dense 3B transformer, an 8B dense model sharded over six
-files, and a 9B hybrid SSM/attention model sharded over seven — and only one of
-them fits in memory at a time. We build **MJØLNIR**, a per-query router over
-these three tiers, and measure it against a hindsight oracle on 180 distinct
-prompts (54 held out). The measurement itself proved to be the hard part: an
-initial format-sensitive quality metric made the oracle collapse onto the
-cheapest tier, so we rebuilt it around format-neutral extraction and
-execution-based code scoring; against a leakage-free eval set the oracle gap is
-large (0.718 random vs 0.927 oracle on the held-out split).
+This paper's main finding is about the *measurement*, not the router. In a first
+cycle on a single NVIDIA T500 laptop GPU (4 GB VRAM) hosting three tiers — a
+dense 3B transformer, a sharded 8B dense model and a sharded 9B hybrid
+SSM/attention model — a format-sensitive quality metric made the oracle collapse
+onto the cheapest tier, and an eval set with only 20 distinct items leaked across
+the train/test split. Both produced a clean, publishable-looking conclusion:
+"route everything to the cheapest tier". Rebuilding the metric around
+format-neutral extraction and executable unit tests, and replacing the eval set
+with 180 distinct items, reverses that conclusion: on the held-out 54 prompts,
+random routing scores 0.718 and the oracle 0.927, and the cheapest tier is no
+longer best on code or reasoning.
 
-The best implementable policy is a cascade gated on a task-specific verifier:
-it captures **82.4% of the oracle gap** at quality 0.890, and a cost-aware
-learned router reaches the same quality for 4.3 s less. These are modest
-effects at n=54: a paired bootstrap comparison with always-ultra gives a
-quality difference of +0.019 with 95% CI [−0.056, +0.093], so the cost saving
-is the firmer result. We then run the cascade *on-policy* on the real hardware,
-with genuine tier eviction and load costs: under greedy decoding it chooses the
-same final tier as the off-policy model on **54/54** held-out prompts at
-identical quality, which validates determinism and the live cost accounting
-rather than the verifier model. Middle-tier escalations never succeed — the
-verifier rejects every attempted vector answer under this prompting — so all
-escalation traffic goes directly to the largest tier. Finally, we
-explore judge-based verification as a secondary check. A bug in our kappa
-computation is corrected (the reported "undefined" kappa was an artefact), and
-both a completion-style and a chat-templated local judge are found unreliable
-at this scale (chat judge: 29/60 parsable verdicts, kappa 0.009). An external
-grader path is implemented but untested. The primary metric remains the
-reviewer-checkable one: unit tests and semantic answer matching, not a model's
-opinion.
+Against that repaired measurement, a cascade gated on a task-specific verifier
+captures **82.4% of the oracle gap** at quality 0.890, and a cost-aware learned
+router reaches the same quality for 4.3 s less. These are modest effects: the
+paired bootstrap difference between the cascade and always-ultra is +0.019 with
+95% CI [−0.056, +0.093], while a static task-type table reaches 0.872 at lower
+cost than always-ultra. An on-policy run with real tier eviction reproduces the
+off-policy tier path on 54/54 prompts under greedy decoding — validating the
+cost accounting, not the verifier as an independent claim — and shows that the
+recorded latency drift between collection days is largely a machine-state
+confound. A judge-based secondary metric was explored and found unreliable at
+this scale (chat judge: 29/60 parsable verdicts, kappa 0.009). We contribute an
+auditable measurement pipeline, the negative results that changed what the paper
+can claim, and a routing instantiation whose headline effect is smaller than the
+measurement lessons.
 
-## 1. Motivation
+## 1. Introduction
 
-Much efficient-inference work assumes a serving cluster with reversible cost,
+Most efficient-inference work assumes a serving cluster with reversible cost,
 though not all of it — Hybrid LLM, for example, explicitly considers an
 edge-versus-cloud split. Our deployment is the stricter case: the memory budget
-`B` is fixed and small, the models are
-already on disk, and only a subset can be resident. The interesting question is
-therefore *orchestration*: which heterogeneous local model should answer this
-query when paying for a bigger model also means evicting the current one?
+`B` is fixed and small, the models are already on disk, and only a subset can be
+resident. The question is therefore *orchestration*: which heterogeneous local
+model should answer this query when paying for a bigger model also means
+evicting the current one?
 
-Our testbed is a real instance of this setting: one NVIDIA T500 laptop GPU
-(4 GB VRAM) hosting three tiers whose measured bottlenecks differ fundamentally —
-turbo is GPU matmul-bound, vector is dequant/CPU-IO-bound with weights mostly
-off-GPU, and ultra is a hybrid SSM/attention model with high latency variance.
-Most routing work varies only parameter count and can afford elastic serving;
-we vary architecture and charge the memory budget explicitly. This makes the
-routing decision inseparable from residency, which is the distinction we want
-to measure.
+We built MJØLNIR, a per-query router over three tiers behind one HTTP interface,
+and measured it against a hindsight oracle. The router turned out not to be the
+hard part. The metric that defined "correct" rewarded output *format*, and the
+eval set contained only 20 distinct items repeated under cosmetic suffixes. Fixing
+those two problems changed the direction of the result. We therefore present the
+paper as a measurement study with a routing instantiation, rather than as a new
+router:
+
+- a format-neutral, execution-based quality metric and a self-checking,
+  leakage-free eval set (Section 3);
+- the negative results that invalidated a first, apparently strong conclusion
+  (Section 4);
+- an auditable router comparison with missing baselines, bootstrap intervals,
+  measured tier-switch cost and an on-policy validation (Section 5);
+- an explicit account of what remains unresolved (Sections 6–7, Appendix A).
 
 ## 2. Related work
 
 **LLM cascades.** FrugalGPT (Chen, Zaharia & Zou, 2023/2024) introduced learned
 cheap-to-expensive chains over API models, reporting up to 98% cost reduction at
 matched quality. Mixture-of-Thoughts cascades (Yue et al., 2023) escalate using
-consistency across reasoning representations; AutoMix (Madaan et al., 2023)
-uses self-verification and a POMDP escalation policy. Our cascade is similar in shape
-but different in what it pays: tiers are local models behind one HTTP server
-interface, and escalation requires evicting a resident model and loading the
-next one, a cost we measure directly (3.9 s / 11.3 s / 11.3 s). Our stopping
-rule is task-specific and executable for code — the tier's output must pass the
-task's unit tests — rather than a learned quality estimator or answer
-consistency.
+consistency across reasoning representations; AutoMix (Madaan et al., 2023) uses
+self-verification and a POMDP escalation policy. Our cascade is similar in shape
+but different in what it pays: local models, one resident at a time, with a
+measured eviction+load cost (3.9 s / 11.3 s / 11.3 s), and a task-specific
+executable verifier for code rather than a learned quality estimator.
 
 **Model routing.** RouteLLM (Ong et al., 2024/2025) trains routers from human
-preference data to choose between a strong and a weak model; Hybrid LLM (Ding
-et al., 2024) learns quality-aware routing between local and cloud models;
-RouterBench (Hu et al., 2024) provides a benchmark with oracle and cost–quality
-evaluation for multi-LLM routers. These
-settings assume both models are available at call time. We show that in a
-hard-memory setting the router is also a residency decision, and that a naive
-router built from prompt surface features can be *worse than random* because it
-ignores the measured tier profile. We also find that classifying the hindsight
-oracle tier from seven cheap features captures only 35.3% of the gap, whereas
-modelling per-tier correctness with a cost penalty captures 82.4%. A static
-task-type table captures 73.5%, so the pair model's extra quality (+0.019) is
-consistent with the review's caution that formulation may matter more than
-features, but at n=54 that difference is not statistically established.
+preference data to choose between a strong and a weak model; Hybrid LLM (Ding et
+al., 2024) learns quality-aware routing between local and cloud models;
+RouterBench (Hu et al., 2024) provides oracle and cost–quality evaluation for
+multi-LLM routers. These settings assume both models are available at call time.
+In a hard-memory setting the router is also a residency decision, and a naive
+prompt-feature router can be *worse than random* because it ignores the measured
+tier profile.
 
-**Mixture-of-experts and sparse serving.** Sparse MoE (Shazeer et al., 2017) and
-Switch Transformers (Fedus et al., 2022) route computation *inside* a model,
-with experts selected per token or example. We route *whole models* per query
-under a fixed VRAM ceiling; the tiers are architecturally heterogeneous rather
-than identical experts, and the budget constrains which models are resident at
-all. LLM in a flash (Alizadeh et al., 2023/2024) studies inference with limited
-memory by streaming weights; we instead keep whole tiers on disk and make
-residency a routing decision.
+**Mixture-of-experts and limited-memory serving.** Sparse MoE (Shazeer et al.,
+2017) and Switch Transformers (Fedus et al., 2022) route computation *inside* a
+model with identical experts; we route *whole models* per query under a fixed
+VRAM ceiling. LLM in a flash (Alizadeh et al., 2023/2024) streams weights under
+limited memory; we keep whole tiers on disk and make residency a routing choice.
 
-**Speculative decoding.** Speculative decoding (Leviathan et al., 2023; Chen et
-al., 2023) uses a small drafter and a large verifier at token granularity to cut
-latency without changing the output distribution. Our work is query-level
-routing with no verification of the large model's tokens. The two are natural
-complements, and we return to this in Future Work.
+**Speculative decoding.** Leviathan et al. (2023) and Chen et al. (2023) use a
+small drafter and a large verifier at token granularity. Our work is query-level
+routing; the two are natural complements (Section 7).
 
-**Measurement and judge reliability.** Our negative judge results echo a
-broader caution about model-as-judge evaluation: instruction-following is not
-the same as verdict quality. We make that concrete by reporting agreement and
-Cohen's kappa against a primary metric that a reviewer can recompute without
-trusting any model.
+> Bibliographic details should be verified against final venues before submission.
 
-> References are listed at the end; bibliographic details should be verified
-> against the final venues before submission.
+## 3. Testbed and measurement protocol
 
-## 3. Method
+### 3.1 Tiers
 
-### 3.1 Testbed and tiers
-
-All three tiers are served by the same engine (`jayvis_server.exe`) through a
-uniform HTTP interface (`GET /health`, `POST /completion`, and
-`POST /v1/chat/completions`) on ports 8080/8081/8082. The evaluation operating
-point is identical for every tier and every cycle:
-`-c 2048 -b 256 -ub 256 -t 4 -tb 4 -np 1`, temperature 0, `n_predict` 128; one
-tier resident at a time. Native contexts are larger (32k / 128k / 1M) but do
-not fit concurrently on this card.
+All tiers are served by one engine (`jayvis_server.exe`) through `GET /health`,
+`POST /completion` and `POST /v1/chat/completions` on ports 8080/8081/8082. The
+operating point is identical for every tier: `-c 2048 -b 256 -ub 256 -t 4 -tb 4
+-np 1`, temperature 0, `n_predict` 128, one tier resident at a time.
 
 | tier | model | architecture | native ctx | avg latency (s, v2) | avg tok/s (v2) |
 |---|---|---|---|---|---|
@@ -134,105 +112,116 @@ not fit concurrently on this card.
 | vector | qwen3 8B, 6 shards | dense + YaRN 4x, dequant/IO-bound | 131,072 | 49.6 | 2.67 |
 | ultra | qwen35 9B, 7 shards | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 1,048,576 | 49.9 | 2.59 |
 
-The v2 prompt set is harder than cycle 1 for the big tiers (vector 49.6 s vs
-36.0 s); latency is prompt-dependent and must be measured, not assumed.
+The tiers differ simultaneously in size, family, training, quantization and
+context length, so "we vary architecture" is a description of the testbed, not a
+controlled variable.
 
 ### 3.2 Formalization
 
 Tiers `M = {m_1..m_k}` have measured cost `c_i` (end-to-end latency, folding in
-generation and tier switching) and per-query quality `q_i(x)`. The budget `B`
-is a hard VRAM ceiling that permits only a subset of tiers to be resident, so a
-tier choice implies a residency cost. A router `r(x) -> i` is chosen before
-generation and must be cheap relative to generation. The objective is to
-maximise quality subject to a latency budget, equivalently minimise cost at a
-quality floor. The **oracle** picks, in hindsight, the cheapest tier achieving
-maximum quality; the **random** policy is a sanity floor. Oracle-gap capture is
-`(Q_policy - Q_random) / (Q_oracle - Q_random)`.
+generation and tier switching) and per-query quality `q_i(x)`. Budget `B` is a
+hard VRAM ceiling permitting only a subset of tiers to be resident, so a tier
+choice implies a residency cost. Router `r(x) -> i` is chosen before generation
+and must be cheap relative to it. The objective is maximum quality at a latency
+budget (or minimum cost at a quality floor). The oracle picks the cheapest tier
+achieving maximum quality in hindsight; random routing is a sanity floor.
+Oracle-gap capture is `(Q_policy − Q_random)/(Q_oracle − Q_random)`.
 
-### 3.3 Measurement harness
+### 3.3 Harness
 
-- **Offline oracle collection** (`harness/run_cycle2.ps1`, `harness/run_oracle.py`):
-  bring one tier up, run all 180 prompts, record raw completion, latency and
-  engine timings, kill the tier; merge into `harness/oracle_v2.jsonl`. The v2
-  cycle produced 540/540 successful tier-runs, zero errors (2026-11-11).
-- **Switch-cost measurement** (`harness/measure_switch.ps1`): time process
-  launch to `/health` 200 at the evaluation operating point; recorded in
-  `harness/switch_cost.json`.
-- **On-policy cascade** (`harness/run_cascade.py`, `harness/run_cascade.ps1`):
-  make turbo resident, generate, run the verifier on the *generated* output; on
-  rejection, kill the resident tier, load the next, measure the load time,
-  generate and verify again; ultra is a forced fallback. Per-request records
-  include every tier attempted, its generation latency, measured load time,
-  verifier verdict and metric-v2 quality, plus the reset-to-turbo cost before
-  the next request.
-- **Reproducibility**: raw data and scores are committed (`DATA.md`);
-  `analysis/report.py`, `analysis/report_cascade.py` and
-  `analysis/verify_results.py` regenerate and check every published number.
-  Mock modes exercise the full pipeline in CI without a GPU and are labelled so
-  they can never be mistaken for results.
+- **Offline oracle** (`harness/run_cycle2.ps1`, `run_oracle.py`): bring one tier
+  up, run all 180 prompts, record raw completion, latency and engine timings,
+  kill the tier, merge. 540/540 tier-runs, zero errors (2026-11-11).
+- **Switch cost** (`measure_switch.ps1`): process launch to `/health` 200 at the
+  operating point, recorded in `harness/switch_cost.json`. These are warm
+  page-cache timings, not cold starts.
+- **On-policy cascade** (`run_cascade.py`): make turbo resident, generate, verify
+  the generated output; on rejection kill and load the next tier, measure the
+  load, generate and verify again; ultra is the forced fallback. Per request it
+  records every attempted tier, generation latency, measured load time, verifier
+  verdict, metric-v2 quality, and the reset-to-turbo cost before the next request.
+- **Verification of the record**: raw data and scores are committed (`DATA.md`);
+  `analysis/report.py`, `report_cascade.py`, `review_baselines.py` and
+  `verify_results.py` regenerate and check every published number. Mock pipelines
+  are labelled and excluded from results.
 
-### 3.4 Quality metric v2
+### 3.4 Metric v2 and the eval set
 
-The first metric required a literal `Answer:` line and scored code by
-identifier overlap with a reference program. Both measured *format*, not
-correctness, and the oracle collapsed onto turbo. Metric v2:
+Metric v1 required a literal `Answer:` line and scored code by identifier overlap
+with the reference. Metric v2:
 
-1. trim the model's own conversation continuation (`Human: ...`) before
-   scoring — tiers are completion-style models and keep talking after answering;
-2. extract the final answer from any surface form (`Answer:`, markdown,
-   `\boxed{}`, last line) and compare semantically to gold (case, punctuation,
-   articles, units, thousands separators, numeric equality, short containment);
-3. for code, **execute** the candidate against the task's unit tests in a
-   sandbox, scoring the fraction of tests passed. `repair_code` recovers the
-   longest parseable function prefix from generations that repeat the function
-   and then truncate; extraction anchors on the requested function name when
-   prose prefixes the code. Both fixes materially changed live scores.
+1. trim the model's own conversation continuation (`Human: ...`) — tiers are
+   completion-style models that keep talking after answering;
+2. extract a final answer from any surface form and compare it to gold
+   semantically (case, punctuation, articles, units, thousands separators,
+   numeric equality, short containment);
+3. for code, **execute** the candidate against unit tests in a sandbox,
+   scoring the fraction passed; `repair_code` recovers the longest parseable
+   function prefix from truncated repetitions, and extraction anchors on the
+   requested function name when prose prefixes the code. Both fixes materially
+   changed live scores and are not yet ablated per tier.
 
 The eval set was rebuilt in the same cycle: 180 *distinct* items (60 factual QA,
-60 code, 60 reasoning), 126 train / 54 test with no overlap; gold answers for
-reasoning, function names and unit tests for code. Test expectations are derived
-by executing the reference solution at build time, and a builder self-test
-fails the build if a reference disagrees with its own tests. The prior set had
-only 20 distinct items repeated with cosmetic `(variant N)` suffixes, so the
-split leaked.
+60 code, 60 reasoning), 126 train / 54 test, no item in both splits; gold answers
+for reasoning, function names and unit tests for code. Test expectations are
+derived by executing the reference solution at build time, with a self-test that
+fails the build if a reference disagrees with its tests. The v1 set had only 20
+distinct items repeated with cosmetic `(variant N)` suffixes. The new split is
+deterministic and stratified but **not group-aware**: 62 train–test prompt pairs
+exceed 0.8 string similarity, mostly from shared instruction templates.
 
-### 3.5 Routers and cascades
+### 3.5 Polices evaluated
 
-1. **Random** and **heuristic** (length and task keywords) baselines.
-2. **Confidence cascade**: escalate on a surface proxy (length, repetition,
-   emptiness); no logits are exposed by `/completion`.
-3. **Verified cascade**: for code, the task's own unit tests decide acceptance;
-   for QA/reasoning, a well-formed final answer is required. Every attempted
-   tier is paid for; ultra is the forced fallback.
-4. **Learned classifier**: logistic regression over seven cheap prompt
-   features trained on oracle labels of the training split.
-5. **Cost-aware learned router**: model `P(correct | x, t)` with prompt-type ×
-   tier interactions and route by `argmax_t [P(correct|x,t) - λ · c_t]`. The
-   penalty `λ = 0.1` is selected on the training split against a budget of 1.2×
-   training-split oracle cost.
-6. **Oracle** (ceiling).
+Random; heuristic (prompt length and keywords); confidence cascade (surface
+proxy); verified cascade (unit tests for code, well-formed answer for
+QA/reasoning, every attempted tier paid for); learned oracle-tier classifier
+(logistic regression, seven prompt features); cost-aware learned router
+(`argmax_t [P(correct|x,t) − λ·c_t]`, λ=0.1 chosen on train against a 1.2×
+train-oracle budget); oracle.
 
-## 4. Results
+## 4. Measurement findings (the main result)
 
-### 4.1 The metric was the dominant confound
+### 4.1 The metric reversed the conclusion
 
-Re-scoring the same cycle-1 completions under v2 reverses a conclusion. On
-reasoning, turbo led ultra 0.525 vs 0.258 under the format-sensitive metric;
-under v2, ultra leads 0.600 vs 0.400. On code, execution scoring drops vector
-to 0.043 (it answers in prose and never defines the requested function) and
-separates turbo 0.800 from ultra 0.700. Short factual QA is saturated for all
-tiers (0.75–0.98), leaving little routing headroom on that slice. A clean table
-whose conclusion was "route everything to the cheapest tier" was a property of
-the metric, not of the models.
+Re-scoring the same cycle-1 completions under v2:
 
-On the fresh v2 set, per-task quality (all 180 prompts): code_gen turbo 0.659 /
-vector 0.143 / ultra **0.968**; reasoning 0.783 / 0.550 / **0.817**; factual_qa
-0.917 / 0.733 / 0.917. The oracle picks turbo on 146/180 prompts (81.1%), ultra
-on 28 (15.6%), vector on 6 (3.3%) — the middle tier is rarely worth paying for.
+| task | metric | turbo | vector | ultra |
+|---|---|---|---|---|
+| factual_qa | cycle-1 | 0.967 | 0.817 | 0.983 |
+| factual_qa | **v2** | 0.967 | 0.750 | 0.983 |
+| code_gen | cycle-1 (identifier overlap) | 0.525 | 0.300 | 0.450 |
+| code_gen | **v2 (unit tests)** | 0.800 | 0.043 | 0.700 |
+| reasoning | cycle-1 (`Answer:` line) | 0.525 | 0.250 | 0.258 |
+| reasoning | **v2 (gold answer)** | 0.400 | 0.417 | **0.600** |
 
-### 4.2 Router comparison (held-out 54 prompts)
+Under v1, turbo led ultra on reasoning 0.525 vs 0.258 purely because of markdown
+formatting; under v2, ultra leads 0.600 vs 0.400. On the fresh v2 set, per-task
+quality (all 180): code_gen 0.659 / 0.143 / **0.968**; reasoning 0.783 / 0.550 /
+**0.817**; factual_qa 0.917 / 0.733 / 0.917. The oracle picks turbo on 146/180
+(81.1%), ultra on 28 (15.6%), vector on 6 (3.3%).
 
-| policy | avg cost (ms) | quality | oracle-gap captured |
+### 4.2 The eval set manufactured the first result
+
+The cycle-1 set had 10 distinct factual questions, 5 code tasks and 5 reasoning
+questions repeated 6×/12×/12× with cosmetic suffixes; the 70/30 split placed
+variants of the same item on both sides, so the effective sample size was 20.
+The "route everything to turbo" conclusion was therefore both a metric artefact
+and a leakage artefact. Cycle 2 replaced the measurement, not the router.
+
+### 4.3 Metric tuning remains a limitation
+
+`repair_code` moved turbo's cycle-1 code score from 0.517 to 0.800; function-name
+anchoring moved it from 0.662 to 0.827 on live v2 data. These are post-hoc fixes
+made after inspecting outputs. Ultra's 0.968 code score under a 128-token cap is
+unusually high, and the lenient semantic matcher credits vector's invented
+follow-up Q&A when it contains the gold word. Neither effect is quantified with
+an ablation, so the primary metric is defensible but not yet fully audited.
+
+## 5. Routing results as an instantiation
+
+### 5.1 Policy comparison (held-out 54 prompts)
+
+| policy | avg cost (ms) | quality | capture |
 |---|---|---|---|
 | random | 42,016.9 | 0.718 | 0.0% (floor) |
 | heuristic | 41,675.5 | 0.444 | −130.1% |
@@ -243,207 +232,147 @@ on 28 (15.6%), vector on 6 (3.3%) — the middle tier is rarely worth paying for
 | learned (cost-aware, budgeted, λ=0.1) | 30,699.0 | **0.890** | **82.4%** |
 | oracle | 25,737.3 | 0.927 | 100% (ceiling) |
 
-The heuristic is worse than random: it routes mid-length prompts to vector, the
-weakest tier on code (0.143). A router built from prompt surface features
-without the measured tier profile loses to uniform routing. The classifier
-mostly learns the 81%-turbo prior; the cost-aware pair model recovers the tier
-structure. Its frontier (λ = 0, 0.05, 0.1, 0.2, 0.4) traces 50.4k ms / 0.872 →
-37.0k ms / 0.872 → 30.7k ms / 0.890 → 23.5k ms / 0.773 → 20.8k ms / 0.773;
-the selected point reaches ~96% of oracle quality for ~1.2× oracle cost.
+The heuristic loses to random because it routes mid-length prompts to vector,
+the weakest tier on code. The classifier mostly learns the 81%-turbo prior. The
+cost-aware pair model's frontier traces 50.4k/0.872 → 37.0k/0.872 → 30.7k/0.890 →
+23.5k/0.773 → 20.8k/0.773 (ms/quality); the selected point reaches ~96% of
+oracle quality for ~1.2× oracle cost.
 
-#### Missing baselines and uncertainty
+### 5.2 Missing baselines and uncertainty
 
-`analysis/review_baselines.py` recomputes the baselines a routing paper owes its
-readers, from the committed scores only, with 10,000 bootstrap resamples
-(seed 20261127). Floor Q=0.718, ceiling Q=0.927.
+`analysis/review_baselines.py` recomputes from committed scores; 10,000 bootstrap
+resamples, seed 20261127. Floor Q=0.718, ceiling Q=0.927.
 
-| policy | quality (95% CI) | avg cost (ms) | capture (%) |
+| policy | quality (95% CI) | avg cost (ms) | capture |
 |---|---|---|---|
-| random (floor) | 0.718 [0.593, 0.833] | 42,016.9 | 0.0% |
 | always-turbo | 0.773 [0.662, 0.880] | 20,757.0 | 26.5% |
 | always-vector | 0.407 [0.278, 0.537] | 51,597.5 | −147.8% |
 | always-ultra | 0.872 [0.779, 0.954] | 50,361.6 | 73.5% |
-| static task rule (metadata labels) | 0.872 [0.779, 0.951] | 41,176.0 | 73.5% |
-| static task rule (prompt-derived labels) | 0.872 [0.779, 0.951] | 41,176.0 | 73.5% |
+| static task rule (metadata or prompt-derived) | 0.872 [0.779, 0.951] | 41,176.0 | 73.5% |
 | verified cascade (+ recorded switch) | 0.890 [0.806, 0.963] | 38,329.6 | 82.4% |
-| oracle (ceiling) | 0.927 [0.858, 0.981] | 25,737.3 | 100.0% |
+| oracle | 0.927 [0.858, 0.981] | 25,737.3 | 100.0% |
 
-Two conclusions become more modest. Always-ultra scores **0.872 on the 54 held-out prompts**, below the cascade's 0.890 (the reviewer's ~0.90 was the all-180 mean), but the **paired** bootstrap difference is +0.019 with 95% CI [−0.056, +0.093]: the quality advantage is not established at n=54; the cost difference (38.3 s vs 50.4 s) is firmer. A static task-type table — code/reasoning → ultra, QA → turbo — also reaches 0.872 at 41.2 s, and it needs no dataset metadata because `budget_router.prompt_type` infers the type from the prompt with three regexes. The learned pair model's ~0.019 extra quality is therefore suggestive, not significant.
+Always-ultra scores 0.872 **on the test split** (the all-180 mean is higher),
+below the cascade, but the paired bootstrap difference is +0.019 with 95% CI
+[−0.056, +0.093]: the quality advantage is not established at n=54; the cost
+difference (38.3 s vs 50.4 s) is firmer. A static task-type table — code/
+reasoning → ultra, QA → turbo — reaches the same 0.872 at 41.2 s, and needs no
+dataset metadata because `budget_router.prompt_type` infers type from prompt
+regexes. The learned router's extra ~0.019 is suggestive, not significant.
 
-### 4.3 What the memory budget costs, and on-policy validation
+### 5.3 Memory budget and on-policy validation
 
-Only one tier fits, so escalation must evict the resident model and load the
-next: **3.9 s** (turbo), **11.3 s** (vector), **11.3 s** (ultra). Charging this
-per escalation moves the verified cascade from 34,985.9 ms to 38,329.6 ms at
-unchanged quality — **+9.6%** on the average request. Eviction degrades routing
-gracefully here only because the models are small and the action space is three.
+Only one tier fits; escalation evicts and loads the next tier: 3.9 s (turbo),
+11.3 s (vector), 11.3 s (ultra). Charging this per escalation moves the verified
+cascade from 34,985.9 to 38,329.6 ms at unchanged quality (+9.6%).
 
-The cascade numbers above are still *off-policy*: the policy picks a tier and
-we read that tier's measured latency and quality out of the all-tiers oracle.
-We therefore ran the verified cascade live on the held-out split (54 requests,
-zero errors). Results:
+| policy | avg cost (ms) | quality |
+|---|---|---|
+| off-policy cascade (+ recorded switch) | 38,329.6 | 0.890 |
+| off-policy, normalized to today's hardware (+ switch) | 21,880.8 | 0.890 |
+| on-policy (+ measured switch) | 21,470.9 | 0.890 |
+| on-policy (+ reset to turbo) | 21,997.5 | 0.890 |
 
-| policy | avg cost (ms) | quality | capture |
-|---|---|---|---|
-| off-policy cascade (gen only) | 34,985.9 | 0.890 | 82.4% |
-| off-policy (+ recorded switch) | 38,329.6 | 0.890 | 82.4% |
-| off-policy, normalized (gen only) | 20,416.3 | 0.890 | 82.4% |
-| off-policy, normalized (+ switch) | 21,880.8 | 0.890 | 82.4% |
-| **on-policy (gen only)** | **20,006.4** | **0.890** | **82.4%** |
-| **on-policy (+ measured switch)** | **21,470.9** | **0.890** | **82.4%** |
-| on-policy (+ reset to turbo) | 21,997.5 | 0.890 | 82.4% |
+The live path picked the same final tier as the off-policy cascade on 54/54
+prompts with 8 escalations and byte-identical turbo generations. Under greedy
+decoding and a deterministic verifier that is expected: it validates
+determinism and live cost accounting, **not** the verifier as an independent
+claim. The raw 35.0 s → 20.0 s drop is machine drift, not a routing gain: decoded
+tokens were 0.62× (turbo) / 0.53× (vector, ultra) and loads 0.44× of the
+recorded times. The normalization ratios come from the same live run, so the
+~2% agreement is partly by construction; the current engine binary is dated
+2026-11-19, between the two collection dates, and no historical hash was
+archived, so an engine change cannot be ruled out.
 
-The live path picked the **same final tier as the off-policy cascade on 54/54
-prompts**, with 8 escalations and byte-identical generations on the turbo path.
-Under temperature 0 and a deterministic verifier that outcome is expected; it
-validates determinism and the live cost accounting, **not** the off-policy
-verifier model as an independent claim.
+Across the live run vector was attempted 8 times and accepted 0 times; final
+tiers were turbo 46/54 and ultra 8/54, never vector. Because vector answers code
+prompts in prose rather than defining the function — the same format failure
+that invalidated metric v1 — and all tiers used completion-style `/completion`,
+the defensible claim is "vector failed under this prompting", not that it is
+intrinsically dominated. Vector and ultra through `/v1/chat/completions` for code
+have not been tried.
 
-**Drift normalization.** The raw 35.0 s → 20.0 s drop is *not* a routing
-improvement. The oracle was collected on 2026-11-11, the on-policy run on
-2026-11-27, and the machine got faster: measured on-policy-to-recorded ratios
-are 0.62× (turbo decode), 0.53× (vector/ultra decode) and 0.44× (tier loads).
-Rescaling the off-policy costs by these ratios gives 20,416.3 ms / 21,880.8 ms
-versus the live 20,006.4 ms / 21,470.9 ms — agreement within about 2%. This is
-a diagnostic, not an independent validation: the ratios are estimated from the
-same live run used for the comparison, so part of the agreement is by
-construction. The current `jayvis_server.exe` is dated 2026-11-19, between the
-two collection dates, and no historical hash was archived; an engine change is
-a plausible cause of the speedup and cannot be ruled out. The normalized rows
-are the honest policy comparison under that caveat; the raw rows are the
-operating conditions of their respective days.
+## 6. Limitations
 
-**The middle tier was dominated under this prompting.** Across the live run,
-vector was generated on 8 requests and accepted by the verifier on **0 of 8**;
-final tiers were turbo 46/54 and ultra 8/54, never vector. Every escalation
-that reached vector failed verification and continued to ultra. The oracle
-itself picks vector on only 6/180 prompts. As the reviewer points out, vector's
-0.143 code score is a *format* failure (prose instead of a defined function) —
-the same class of problem that invalidated metric v1 — and all tiers were run
-through completion-style `/completion`, which penalises models tuned for chat.
-We have not yet tried vector or ultra through `/v1/chat/completions` for code,
-so the defensible statement is "vector failed under this prompting", not
-"vector is intrinsically dominated". Under this operating point the cascade
-behaves as a two-tier policy (cheap → largest).
+- **One hardware class.** A single NVIDIA T500 laptop GPU with 4 GB VRAM;
+  latency, load times and the cost frontier are hardware-specific, and even one
+  machine changed materially across weeks.
+- **Small evaluation.** 180 distinct prompts, 54 held out; 2–4 unit tests per
+  code item; wide bootstrap CIs; factual slice saturated; split not group-aware
+  (62 train–test pairs >0.8 similarity).
+- **Verifier not deployable.** Code acceptance uses the dataset's hidden unit
+  tests — the same tests that score quality. QA/reasoning can only check answer
+  well-formedness at runtime.
+- **Judge reliability unresolved.** Both local judge paths failed (Appendix A);
+  the external API path is implemented but untested; no independent validation
+  of the primary metric exists.
+- **Engine and cache confounds.** Binary mtime between runs, no archived hash,
+  warm-page-cache switch timings, no CPU/RAM/disk/OS/power-plan record.
+- **Architecture not isolated, metric tuned post-hoc, leniency unquantified,
+  128-token cap.** See Sections 3.1, 4.3.
+- **Incomplete cost rows.** The cascade alone is charged tier switches; learned
+  and oracle policies are not.
+- **Three tiers** is an instantiation, not a general solution.
 
-### 4.4 Judge validation: two negative results and a bug fix
+## 7. Future work
 
-A secondary metric based on a model judge was explored. Through `/completion`,
-ultra opens a `<think>` block and spends an 8-token verdict budget on reasoning
-(3/24 parsable); with a 64-token budget a judgement costs ~70 s, roughly a real
-query. Turbo answers immediately (35/36 parsable) but its verdicts contradict
-its own explanations; agreement with the primary metric is 0.543. The report
-originally said kappa was undefined. That was a **bug**: `judge_agreement`
-summed all four combinations of the two marginals, which is identically 1,
-instead of the two matching categories. After the fix, the same committed
-verdicts give **kappa 0.239** over 35 judged tier-runs.
-
-The engine's `/v1/chat/completions` endpoint does apply a chat template, so a
-strict grader instruction is followed on short sanity prompts (4/4). Running
-the chat judge on the committed oracle (turbo, 60 calls, mode `all`) produced
-**31/60 unparsable** verdicts within the token budget; on the 29 parsed
-verdicts, agreement was **0.448** and kappa **0.009** — chance level (turbo
-0.538, n=13; vector 0.375, n=8; ultra 0.375, n=8). The whole run is replayable
-offline from the cached raw replies with zero calls.
-
-Some disagreement is informative rather than pure judge failure: the vector
-tier often generates invented follow-up Q&A containing the gold word, which the
-lenient semantic matcher credits but a grader correctly rejects. This exposes
-a leniency failure in the *primary* metric on a slice where vector never defines
-the requested program. Neither local judge is a usable secondary metric, so we
-implemented an external OpenAI-compatible grader backend (key from the
-environment, raw replies cached) but did not run it: no grader API key was
-available, and we make no external-agreement claim. The execution/semantic
-metric stands on its own precisely because a reviewer can recompute it.
-
-## 5. Limitations
-
-- **One hardware class.** A single NVIDIA T500 laptop GPU with 4 GB VRAM. Absolute
-  latencies, load times and hence the cost frontier are hardware-specific; the
-  drift normalization shows even one machine changes materially across weeks.
-- **Small evaluation.** 180 distinct prompts, 54 held out; three task slices,
-  with 2–4 unit tests per code item. Bootstrap CIs are wide (cascade quality
-  0.890 [0.806, 0.963] vs always-ultra 0.872 [0.779, 0.954]); the paired
-  difference crosses zero. The split is stratified and deterministic but
-  **not group-aware**: 62 train-test prompt pairs exceed 0.8 string similarity,
-  mostly from shared code/reasoning instruction templates. Near-duplicate
-  families may still leak across the split.
-- **Verifier is not deployable as-is.** For code, acceptance uses the dataset's
-  own hidden unit tests — the same tests that score quality. A real router
-  would need visible/hidden test splits or model-generated tests. For
-  QA/reasoning only answer well-formedness can be checked at runtime.
-- **Engine and cache confounds.** The current engine binary dates from between
-  the oracle and on-policy runs and no historical hash was archived; switch
-  timings were warm-page-cache, not cold-start. CPU, RAM, disk, OS and power
-  plan were not recorded. Re-collecting on one day with a hashed binary is
-  needed before treating the normalized cost rows as conclusive.
-- **Architecture is not isolated.** The tiers differ simultaneously in size,
-  family, training, quantization, context length and residency pattern; "we
-  vary architecture" overclaims a controlled variable.
-- **Metric tuned after seeing results.** `repair_code` and function-name
-  extraction materially changed live scores and were not ablated per tier;
-  ultra's 0.968 on code under a 128-token cap is unusually high. The semantic
-  matcher is lenient (invented follow-up Q&A containing the gold word is
-  credited) and the number of affected QA items was not quantified.
-- **128-token cap.** It truncates generations and makes latency largely
-  proportional to tokens emitted, so part of the measured "difficulty" cost is
-  a verbosity artifact.
-- **Judge reliability unresolved.** Both local judge paths failed; the external
-  API path is implemented but untested, so no independent validation of the
-  primary metric exists yet. The primary metric's leniency on invented
-  continuations is documented but not fully repaired.
-- **Domain of the cascade.** For QA/reasoning no gold is available at runtime,
-  so the verifier only checks that a final answer *exists*; in the live run all
-  turbo QA/reasoning answers passed, making the cascade effectively turbo-only
-  on those slices. All escalations came from code.
-- **Serving interface.** Tiers are completion-style models; outputs contain
-  the model's own continuation and are noisier than a chat-tuned stack. The
-  chat endpoint follows instructions but does not make the 3B tier a reliable
-  judge.
-- **Small action space.** Three tiers is an instantiation, not a general
-  solution; a larger, more heterogeneous stack could change which tier is
-  dominated.
-
-## 6. Future work
-
-1. **Eval set v3 (issue #3).** More distinct items and harder slices, 8–12 unit
-   tests per code task including edge cases, multi-step reasoning items, and a
-   long-context slice at a larger operating point to exercise the KV-swap
-   regime. This directly addresses the small-n and leniency limitations above.
-2. **Deployable verification.** Split each code task's tests into visible tests
-   used by the verifier and hidden tests used for scoring, or generate tests
-   with a model; then re-run the cascade. Probe vector and ultra through
-   `/v1/chat/completions` for code to separate prompting failure from model
-   capability.
-3. **Cleaner cost claims.** Re-collect the oracle on the same day as an
-   on-policy run with a hashed engine binary, control page-cache state (cold
-   and warm), record CPU/RAM/disk/OS/power plan, and charge tier-switch costs
-   to *all* moving policies (learned and oracle as well as the cascade).
-4. **Evaluation rigor.** Group-aware splitting and a near-duplicate audit;
-   repeated/grouped splits and RouterBench-style reporting with confidence
-   intervals; strict-vs-lenient semantic matching ablations; `repair_code`
+1. **Eval set v3 (issue #3):** more distinct items and harder slices, 8–12 unit
+   tests per code task including edge cases, multi-step reasoning, and a
+   long-context slice to exercise the KV-swap regime.
+2. **Deployable verification:** visible/hidden test splits or model-generated
+   tests; probe vector and ultra through `/v1/chat/completions` for code.
+3. **Cleaner cost claims:** same-day oracle and on-policy collection with a
+   hashed engine binary, controlled cache state, full system telemetry, and
+   switch costs charged to all moving policies.
+4. **Evaluation rigor:** group-aware splitting, near-duplicate audit, repeated
+  /grouped splits with CIs, strict-vs-lenient matching and `repair_code`
    ablations per tier.
-5. **External API judge.** Run the implemented `--judge-kind api` backend on
-   `harness/oracle_v2.jsonl` with a configured grader, report agreement and
-   kappa against the primary metric, and use the disagreements to tighten the
-   semantic matcher.
-6. **Speculative-decoding extension.** The natural next project: use the cheap
-   tier as a token-level drafter and the larger tier as verifier on the same
-   fixed-VRAM hardware, measuring acceptance length and wall-clock savings
-   under a hard memory budget. This bridges query-level routing and the
-   speculative-decoding literature, and would test whether residency costs can
-   be amortised across tokens rather than paid per query.
+5. **External API judge:** run the implemented `--judge-kind api` backend with a
+   configured grader and report agreement/kappa against the primary metric.
+6. **Speculative-decoding extension:** use the cheap tier as a token-level
+   drafter and the larger tier as verifier on the same fixed-VRAM hardware,
+   measuring acceptance length and savings; this amortises residency across
+   tokens rather than paying per query.
 
-## 7. Reproducibility
+## 8. Conclusion
 
-See `README.md` and `DATA.md`. One command per tier for collection
-(`harness/run_cycle2.ps1`), then `scoring/score.py`,
-`analysis/report.py`/`report_cascade.py`, `analysis/review_baselines.py` for
-the missing baselines and bootstrap CIs, and `analysis/verify_results.py` to
-check the committed snapshots against the raw
-data. Unit checks run without a GPU (`python tests/test_mjolnir.py`) and in CI;
-mock pipelines exercise scoring, routing, cascades and judging end to end and
-are explicitly excluded from results.
+The strongest contribution of this work is not a router but a measurement:
+the metric and the eval set decided what the first experiment appeared to show.
+After repairing both, routing headroom is real but modest — a verifier-gated
+cascade captures 82.4% of the oracle gap at a lower cost than always-ultra,
+though its quality advantage over that baseline is not significant at n=54.
+An on-policy run with real tier switches confirms the cost accounting under
+greedy decoding and exposes how much of the apparent speedup was machine drift.
+Judge-based validation failed twice. We therefore argue for execution-based,
+reviewer-checkable metrics and for publishing the negative measurements that
+change what a paper can claim.
+
+## Appendix A. Judge validation (negative results)
+
+Through `/completion`, ultra opens a `<think>` block and spends an 8-token verdict
+budget on reasoning (3/24 parsable); with 64 tokens a judgement costs ~70 s.
+Turbo answers immediately (35/36 parsable) but its verdicts contradict their own
+explanations; agreement 0.543. The report originally said kappa was undefined:
+that was a bug in `judge_agreement`, which summed all four combinations of the
+two marginals (identically 1) instead of the matching categories. The corrected
+kappa is **0.239** over 35 judged tier-runs.
+
+The chat endpoint applies a chat template and follows a strict grader instruction
+on short sanity prompts (4/4). On the committed oracle (turbo, 60 calls, mode
+`all`) only **29/60** replies were parsable within the token budget; on those,
+agreement was 0.448 and kappa **0.009** (chance). Raw replies are cached, so the
+run replays offline with zero calls. Some disagreements are informative: vector's
+invented follow-up Q&A contains gold words that the lenient matcher credits and a
+grader rejects. An external OpenAI-compatible grader backend is implemented but
+untested (no API key), and no external agreement number is claimed.
+
+## Appendix B. Reproducibility
+
+`README.md` and `DATA.md` list the committed data. Collection:
+`harness/run_cycle2.ps1`; scoring: `scoring/score.py`; reports:
+`analysis/report.py`, `report_cascade.py`, `review_baselines.py`; verification:
+`analysis/verify_results.py`. Unit checks (`python tests/test_mjolnir.py`) and
+labelled mock pipelines run in CI without a GPU or API key.
 
 ## References
 
