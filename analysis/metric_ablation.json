@@ -1,0 +1,135 @@
+{
+ "prompts": 180,
+ "standard_drift": 0,
+ "variants": {
+  "v2 (standard)": {
+   "changed_by_task": {},
+   "changed_by_tier": {},
+   "changed_runs": 0,
+   "task": {
+    "code_gen": {
+     "turbo": 0.659167,
+     "ultra": 0.968056,
+     "vector": 0.143333
+    },
+    "factual_qa": {
+     "turbo": 0.916667,
+     "ultra": 0.916667,
+     "vector": 0.733333
+    },
+    "reasoning": {
+     "turbo": 0.783333,
+     "ultra": 0.816667,
+     "vector": 0.55
+    }
+   },
+   "tier": {
+    "turbo": 0.786389,
+    "ultra": 0.900463,
+    "vector": 0.475556
+   }
+  },
+  "v2 no-repair": {
+   "changed_by_task": {
+    "code_gen": 15
+   },
+   "changed_by_tier": {
+    "turbo": 5,
+    "ultra": 4,
+    "vector": 6
+   },
+   "changed_runs": 15,
+   "task": {
+    "code_gen": {
+     "turbo": 0.588333,
+     "ultra": 0.918056,
+     "vector": 0.05
+    },
+    "factual_qa": {
+     "turbo": 0.916667,
+     "ultra": 0.916667,
+     "vector": 0.733333
+    },
+    "reasoning": {
+     "turbo": 0.783333,
+     "ultra": 0.816667,
+     "vector": 0.55
+    }
+   },
+   "tier": {
+    "turbo": 0.762778,
+    "ultra": 0.883796,
+    "vector": 0.444444
+   }
+  },
+  "v2 strict": {
+   "changed_by_task": {
+    "factual_qa": 105,
+    "reasoning": 37
+   },
+   "changed_by_tier": {
+    "turbo": 35,
+    "ultra": 63,
+    "vector": 44
+   },
+   "changed_runs": 142,
+   "task": {
+    "code_gen": {
+     "turbo": 0.659167,
+     "ultra": 0.968056,
+     "vector": 0.143333
+    },
+    "factual_qa": {
+     "turbo": 0.383333,
+     "ultra": 0.133333,
+     "vector": 0.3
+    },
+    "reasoning": {
+     "turbo": 0.733333,
+     "ultra": 0.55,
+     "vector": 0.25
+    }
+   },
+   "tier": {
+    "turbo": 0.591944,
+    "ultra": 0.550463,
+    "vector": 0.231111
+   }
+  },
+  "v2 strict + no-repair": {
+   "changed_by_task": {
+    "code_gen": 15,
+    "factual_qa": 105,
+    "reasoning": 37
+   },
+   "changed_by_tier": {
+    "turbo": 40,
+    "ultra": 67,
+    "vector": 50
+   },
+   "changed_runs": 157,
+   "task": {
+    "code_gen": {
+     "turbo": 0.588333,
+     "ultra": 0.918056,
+     "vector": 0.05
+    },
+    "factual_qa": {
+     "turbo": 0.383333,
+     "ultra": 0.133333,
+     "vector": 0.3
+    },
+    "reasoning": {
+     "turbo": 0.733333,
+     "ultra": 0.55,
+     "vector": 0.25
+    }
+   },
+   "tier": {
+    "turbo": 0.568333,
+    "ultra": 0.533796,
+    "vector": 0.2
+   }
+  }
+ }
+}

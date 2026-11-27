@@ -424,13 +424,19 @@ is reproducible offline from the committed cache:
 `--judge-kind chat --judge-cache scoring/judge_calls.jsonl --judge-offline`
 reproduces 29 verdicts, agreement 0.448 and kappa 0.009 with zero calls.
 
-#### 2.6 Missing baselines and uncertainty (review response)
+#### 2.6 Missing baselines, uncertainty and switch accounting (review response)
 
-A reviewer asked for the baselines a routing paper owes its readers and for
-uncertainty on a 54-prompt test split. `analysis/review_baselines.py`
-recomputes these from the committed metric-v2 scores only — no new hardware
-data — and writes `analysis/baselines.md` / `analysis/baselines.json`.
-Bootstrap: 10,000 resamples, seed 20261127; floor Q=0.718, ceiling Q=0.927.
+A reviewer asked for the baselines a routing paper owes its readers, uncertainty
+on a 54-prompt test split, and a level cost basis across policies.
+`analysis/review_baselines.py` recomputes these from the committed metric-v2
+scores only — no new hardware data — and writes `analysis/baselines.md` /
+`analysis/baselines.json`. Bootstrap: 10,000 resamples, seed 20261127; floor
+Q=0.718, ceiling Q=0.927. Rows without a switch suffix are generation-only
+(the tier is assumed resident). Rows marked `+ switches` additionally charge
+the recorded load cost whenever the chosen tier changes between consecutive
+held-out requests in committed order; the first load is setup and is not
+charged. Always-X policies never switch, so their generation rows are already
+switch-free.
 
 | policy | quality (95% CI) | avg cost (ms) | capture (%) |
 |---|---|---|---|
@@ -440,8 +446,11 @@ Bootstrap: 10,000 resamples, seed 20261127; floor Q=0.718, ceiling Q=0.927.
 | always-ultra | 0.872 [0.779, 0.954] | 50361.6 | 73.5% |
 | static task rule (metadata labels) | 0.872 [0.779, 0.951] | 41176.0 | 73.5% |
 | static task rule (prompt-derived labels) | 0.872 [0.779, 0.951] | 41176.0 | 73.5% |
-| verified cascade (+ recorded switch) | 0.890 [0.806, 0.963] | 38329.6 | 82.4% |
-| oracle (ceiling) | 0.927 [0.858, 0.981] | 25737.3 | 100.0% |
+| static task rule (+ switches) | 0.872 [0.781, 0.951] | 44479.7 | 73.5% |
+| verified cascade (+ recorded switch) | 0.890 [0.807, 0.963] | 38329.6 | 82.4% |
+| learned cost-aware (+ switches) | 0.890 [0.804, 0.963] | 33721.4 | 82.4% |
+| oracle (ceiling) | 0.927 [0.853, 0.983] | 25737.3 | 100.0% |
+| oracle (+ switches) | 0.927 [0.858, 0.981] | 27987.7 | 100.0% |
 
 Two corrections to the framing follow directly:
 
@@ -452,12 +461,37 @@ Two corrections to the framing follow directly:
   quality advantage is **not established** at n=54. The cost difference is the
   firmer result.
 * **a static task-type table is a real baseline.** Code/reasoning → ultra,
-  QA → turbo scores 0.872 at 41.2 s, whether the label comes from dataset
-  metadata or from the prompt regexes used by the learned router
-  (`budget_router.prompt_type`, no metadata). The cost-aware router's 0.890
-  is only ~0.019 above it, again inside the CI. "How the router is formulated
-  matters more than its features" should therefore be read as a hypothesis,
-  not a demonstrated effect at this sample size.
+  QA → turbo scores 0.872 at 41.2 s generation-only and 44.5 s with switches,
+  whether the label comes from dataset metadata or from the prompt regexes used
+  by the learned router (`budget_router.prompt_type`, no metadata). The
+  cost-aware router reaches 0.890 at 33.7 s with switches, so it is cheaper
+  than both the cascade and the static rule at the same measured quality. Its
+  ~0.019 quality advantage over the static table is still inside the CI, so
+  "how the router is formulated matters more than its features" remains a
+  hypothesis, not a demonstrated effect at this sample size.
+
+#### 2.7 Metric-v2 ablations on the committed completions
+
+`analysis/metric_ablation.py` re-scores `harness/oracle_v2.jsonl` (no new
+generation) under strict matching (no opening-sentence, numeric-anywhere or
+gold-in-text fallbacks) and under no-repair scoring (no `repair_code`). The
+standard variant reproduces the committed `scoring/scores_v2.jsonl` exactly
+(0/540 tier-run drift).
+
+| variant | turbo | vector | ultra | changed tier-runs |
+|---|---|---|---|---|
+| v2 (standard) | 0.786 | 0.476 | 0.900 | 0 |
+| v2 strict | 0.592 | 0.231 | 0.550 | 142 |
+| v2 no-repair | 0.763 | 0.444 | 0.884 | 15 |
+| v2 strict + no-repair | 0.568 | 0.200 | 0.534 | 157 |
+
+Per-task, strict matching drops factual_qa from 0.917 / 0.733 / 0.917 to
+0.383 / 0.300 / 0.133 and reasoning from 0.783 / 0.550 / 0.817 to
+0.733 / 0.250 / 0.550 — the lenient matcher was carrying most of the QA headroom.
+`repair_code` accounts for 15 tier-runs: without it, code_gen is
+0.588 / 0.050 / 0.918 versus 0.659 / 0.143 / 0.968. Ultra's code score remains
+high (0.918) without repair, so the 0.968 headline is not mainly a repair
+artefact; the vector collapse, however, partly is.
 
 Related caveats already noted elsewhere and sharpened by the review: the code
 verifier uses the dataset's own unit tests, so it is not deployable as-is

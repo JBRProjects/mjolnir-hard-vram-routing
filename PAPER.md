@@ -212,10 +212,14 @@ and a leakage artefact. Cycle 2 replaced the measurement, not the router.
 
 `repair_code` moved turbo's cycle-1 code score from 0.517 to 0.800; function-name
 anchoring moved it from 0.662 to 0.827 on live v2 data. These are post-hoc fixes
-made after inspecting outputs. Ultra's 0.968 code score under a 128-token cap is
-unusually high, and the lenient semantic matcher credits vector's invented
-follow-up Q&A when it contains the gold word. Neither effect is quantified with
-an ablation, so the primary metric is defensible but not yet fully audited.
+made after inspecting outputs. We can now quantify them by re-scoring the
+committed completions (`analysis/metric_ablation.py`): strict matching drops
+factual_qa from 0.917 / 0.733 / 0.917 to 0.383 / 0.300 / 0.133, so the lenient
+matcher was carrying most QA headroom; no-repair scoring changes 15 tier-runs
+and drops code_gen to 0.588 / 0.050 / 0.918 from 0.659 / 0.143 / 0.968. Ultra's
+code score stays high (0.918) without repair, so 0.968 is not mainly a repair
+artefact; the vector collapse partly is. The metric is defensible but remains
+post-hoc tuned and not fully audited.
 
 ## 5. Routing results as an instantiation
 
@@ -238,10 +242,15 @@ cost-aware pair model's frontier traces 50.4k/0.872 → 37.0k/0.872 → 30.7k/0.
 23.5k/0.773 → 20.8k/0.773 (ms/quality); the selected point reaches ~96% of
 oracle quality for ~1.2× oracle cost.
 
-### 5.2 Missing baselines and uncertainty
+### 5.2 Missing baselines, uncertainty and switch accounting
 
 `analysis/review_baselines.py` recomputes from committed scores; 10,000 bootstrap
-resamples, seed 20261127. Floor Q=0.718, ceiling Q=0.927.
+resamples, seed 20261127. Floor Q=0.718, ceiling Q=0.927. Rows without a switch
+suffix are generation-only (tier assumed resident); rows marked `+ switches`
+charge the recorded load cost whenever the chosen tier changes between
+consecutive held-out requests in committed order, with the first load treated as
+setup. Always-X policies never switch, so their generation rows are already
+switch-free.
 
 | policy | quality (95% CI) | avg cost (ms) | capture |
 |---|---|---|---|
@@ -249,16 +258,22 @@ resamples, seed 20261127. Floor Q=0.718, ceiling Q=0.927.
 | always-vector | 0.407 [0.278, 0.537] | 51,597.5 | −147.8% |
 | always-ultra | 0.872 [0.779, 0.954] | 50,361.6 | 73.5% |
 | static task rule (metadata or prompt-derived) | 0.872 [0.779, 0.951] | 41,176.0 | 73.5% |
-| verified cascade (+ recorded switch) | 0.890 [0.806, 0.963] | 38,329.6 | 82.4% |
-| oracle | 0.927 [0.858, 0.981] | 25,737.3 | 100.0% |
+| static task rule (+ switches) | 0.872 [0.781, 0.951] | 44,479.7 | 73.5% |
+| verified cascade (+ recorded switch) | 0.890 [0.807, 0.963] | 38,329.6 | 82.4% |
+| learned cost-aware (+ switches) | 0.890 [0.804, 0.963] | 33,721.4 | 82.4% |
+| oracle | 0.927 [0.853, 0.983] | 25,737.3 | 100.0% |
+| oracle (+ switches) | 0.927 [0.858, 0.981] | 27,987.7 | 100.0% |
 
 Always-ultra scores 0.872 **on the test split** (the all-180 mean is higher),
 below the cascade, but the paired bootstrap difference is +0.019 with 95% CI
 [−0.056, +0.093]: the quality advantage is not established at n=54; the cost
 difference (38.3 s vs 50.4 s) is firmer. A static task-type table — code/
-reasoning → ultra, QA → turbo — reaches the same 0.872 at 41.2 s, and needs no
-dataset metadata because `budget_router.prompt_type` infers type from prompt
-regexes. The learned router's extra ~0.019 is suggestive, not significant.
+reasoning → ultra, QA → turbo — reaches the same 0.872 at 41.2 s generation-only
+and 44.5 s with switches, and needs no dataset metadata because
+`budget_router.prompt_type` infers type from prompt regexes. With switches
+charged to all moving policies, the cost-aware router reaches 0.890 at 33.7 s,
+cheaper than both the cascade and the static rule at the same measured quality;
+its ~0.019 quality advantage over the static table is still inside the CI.
 
 ### 5.3 Memory budget and on-policy validation
 
@@ -308,10 +323,12 @@ have not been tried.
   of the primary metric exists.
 - **Engine and cache confounds.** Binary mtime between runs, no archived hash,
   warm-page-cache switch timings, no CPU/RAM/disk/OS/power-plan record.
-- **Architecture not isolated, metric tuned post-hoc, leniency unquantified,
-  128-token cap.** See Sections 3.1, 4.3.
-- **Incomplete cost rows.** The cascade alone is charged tier switches; learned
-  and oracle policies are not.
+- **Architecture not isolated, metric tuned post-hoc, 128-token cap.** See
+  Sections 3.1, 4.3; the ablation quantifies strict matching and repair.
+- **Switch accounting is off-policy.** The `+ switches` rows charge recorded
+  warm-cache loads when the tier changes between consecutive held-out requests
+  in committed order; they do not model concurrency, page-cache misses or the
+  reset to the cheap tier outside the cascade path.
 - **Three tiers** is an instantiation, not a general solution.
 
 ## 7. Future work
@@ -325,8 +342,8 @@ have not been tried.
    hashed engine binary, controlled cache state, full system telemetry, and
    switch costs charged to all moving policies.
 4. **Evaluation rigor:** group-aware splitting, near-duplicate audit, repeated
-  /grouped splits with CIs, strict-vs-lenient matching and `repair_code`
-   ablations per tier.
+  /grouped splits with CIs, and stricter answer/verifier designs that retain
+  coverage without the lenient fallbacks quantified in Section 4.3.
 5. **External API judge:** run the implemented `--judge-kind api` backend with a
    configured grader and report agreement/kappa against the primary metric.
 6. **Speculative-decoding extension:** use the cheap tier as a token-level

@@ -142,6 +142,9 @@ python analysis/make_plot.py --scores scoring/scores_smoke.jsonl
 
 Missing baselines and bootstrap CIs from the committed scores (no GPU):
 `python analysis/review_baselines.py` → `analysis/baselines.md` / `.json`.
+Metric ablations (strict matching, no `repair_code`) re-score the committed raw
+completions with no generation: `python analysis/metric_ablation.py` →
+`analysis/metric_ablation.md` / `.json`.
 
 Unit checks (no GPU, no servers): `python tests/test_mjolnir.py`.
 

@@ -20,6 +20,7 @@ import json, pathlib, random, statistics as st, sys
 
 BASE = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE))
+from router import budget_router                             # noqa: E402
 from router.budget_router import prompt_type                 # noqa: E402
 from router.cascade import cascade_verified, load_switch_costs  # noqa: E402
 
@@ -60,7 +61,8 @@ def bootstrap_ci(vals, rng, paired_with=None):
 
 
 def main():
-    rows = [r for r in load(BASE / "scoring" / "scores_v2.jsonl") if r.get("split") != "train"]
+    all_rows = load(BASE / "scoring" / "scores_v2.jsonl")
+    rows = [r for r in all_rows if r.get("split") != "train"]
     switch_ms = load_switch_costs(BASE / "harness" / "switch_cost.json")
     rng_floor = random.Random(0)
     floor = mean([entry(r, TIER_ORDER[int(rng_floor.random() * 3) % 3]).get("quality", 0.0) for r in rows])
@@ -78,12 +80,39 @@ def main():
         t = "ultra" if (code or reason) else "turbo"
         return t, entry(r, t).get("latency_ms", 0.0), entry(r, t).get("quality", 0.0)
 
+    def oracle_fn(r):
+        t = r.get("oracle", "turbo")
+        return t, entry(r, t).get("latency_ms", 0.0), r.get("best_quality", 0.0)
+
     def cascade(r):
         contents = {t: artifact(r, t) for t in TIER_ORDER}
         lat = {t: entry(r, t).get("latency_ms", 0.0) for t in TIER_ORDER}
         tier, cost = cascade_verified(r.get("task", ""), contents, lat,
                                       r.get("fn"), r.get("tests"), switch_ms)
         return tier, cost, entry(r, tier).get("quality", 0.0)
+
+    # Deterministic cost-aware router, exactly as in analysis/report.py.
+    lam, _, _, _, _ = budget_router.select_lambda(all_rows)
+    prob, _ = budget_router.fit_pair_model(all_rows)
+    lat = budget_router.tier_latency([r for r in all_rows if r.get("split") == "train"] or all_rows)
+    unit = min(v for v in lat.values() if v != float("inf")) or 1.0
+
+    def costaware_fn(r):
+        t = max(TIER_ORDER, key=lambda t: prob(r.get("prompt", ""), t)
+                - lam * (lat.get(t, 0.0) / unit))
+        return t, entry(r, t).get("latency_ms", 0.0), entry(r, t).get("quality", 0.0)
+
+    def with_switches(fn):
+        """Charge a recorded load/eviction cost whenever the tier changes
+        between consecutive held-out requests (committed order). The first
+        request's initial load is harness setup and is not charged."""
+        prev = [None]
+        def wrapped(r):
+            t, cost, q = fn(r)
+            sw = 0.0 if prev[0] is None or t == prev[0] else switch_ms.get(t, 0.0)
+            prev[0] = t
+            return t, cost + sw, q
+        return wrapped
 
     policies = {
         "random (floor)": None,
@@ -92,19 +121,22 @@ def main():
         "always-ultra": tier_policy("ultra"),
         "static task rule (metadata)": metadata_rule,
         "static task rule (prompt-derived)": prompt_rule,
+        "static task rule (+ switches)": with_switches(prompt_rule),
         "verified cascade (+ recorded switch)": cascade,
+        "learned cost-aware (+ switches)": with_switches(costaware_fn),
         "oracle (ceiling)": None,
+        "oracle (+ switches)": with_switches(oracle_fn),
     }
     outcomes = {}
     for name, fn in policies.items():
-        if name.startswith("random"):
+        if fn is None and name.startswith("random"):
             dr = random.Random(0)
             outcomes[name] = []
             for r in rows:
                 t = TIER_ORDER[int(dr.random() * 3) % 3]
                 outcomes[name].append((t, entry(r, t).get("latency_ms", 0.0),
                                        entry(r, t).get("quality", 0.0)))
-        elif name.startswith("oracle"):
+        elif fn is None and name.startswith("oracle"):
             outcomes[name] = [(r.get("oracle", "turbo"),
                                entry(r, r.get("oracle", "turbo")).get("latency_ms", 0.0),
                                r.get("best_quality", 0.0)) for r in rows]
@@ -116,7 +148,12 @@ def main():
             "floor": round(floor, 6), "ceiling": round(ceiling, 6), "policies": {}}
     out = ["## Missing baselines and uncertainty (held-out 54 prompts)\n",
            f"Recomputed from the committed metric-v2 scores; {N_BOOT:,} bootstrap resamples, seed {SEED}.",
-           f"Random floor Q={floor:.3f}, oracle ceiling Q={ceiling:.3f}.\n",
+           f"Random floor Q={floor:.3f}, oracle ceiling Q={ceiling:.3f}.",
+           "Rows without a switch suffix are generation-only (tier assumed resident). "
+           "Rows marked `+ switches` additionally charge the recorded load cost whenever "
+           "the chosen tier changes between consecutive held-out requests in committed "
+           "order; the first load is setup and is not charged. Always-X policies never "
+           "switch, so their generation-only rows are already switch-free.\n",
            "| policy | quality (95% CI) | avg cost (ms) | oracle-gap captured (%) |",
            "|---|---|---|---|"]
     for name, vals in outcomes.items():

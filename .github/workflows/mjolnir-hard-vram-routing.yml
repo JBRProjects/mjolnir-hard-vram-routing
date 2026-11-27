@@ -43,6 +43,7 @@ jobs:
           analysis/tier_table.py
           analysis/verify_results.py
           analysis/review_baselines.py
+          analysis/metric_ablation.py
           tests/test_mjolnir.py
 
       - name: Unit checks (extraction, execution scoring, routers, eval set)
@@ -75,8 +76,26 @@ jobs:
           assert len(p['always-ultra']['ci']) == 2 and p['always-ultra']['ci'][0] < p['always-ultra']['ci'][1]
           lo, hi = snap['paired_cascade_minus_ultra']['ci']
           assert lo < 0 < hi, snap['paired_cascade_minus_ultra']
+          assert p['oracle (+ switches)']['cost_ms'] > p['oracle (ceiling)']['cost_ms']
+          assert p['static task rule (+ switches)']['cost_ms'] > p['static task rule (prompt-derived)']['cost_ms']
           assert 'Paired bootstrap difference' in pathlib.Path('analysis/baselines.md').read_text()
           print('baselines and CIs OK')
+          EOF
+
+      - name: Metric-v2 ablations on committed completions (no GPU)
+        run: |
+          python analysis/metric_ablation.py
+          python - <<'EOF'
+          import json, pathlib
+          snap = json.loads(pathlib.Path('analysis/metric_ablation.json').read_text())
+          assert snap['standard_drift'] == 0, snap['standard_drift']
+          v = snap['variants']
+          assert abs(v['v2 (standard)']['task']['code_gen']['ultra'] - 0.968) < 0.01
+          assert v['v2 strict']['task']['factual_qa']['ultra'] < 0.3
+          assert v['v2 no-repair']['task']['code_gen']['ultra'] < v['v2 (standard)']['task']['code_gen']['ultra']
+          assert v['v2 no-repair']['changed_runs'] > 0
+          assert 'changed tier-runs vs standard' in pathlib.Path('analysis/metric_ablation.md').read_text()
+          print('metric ablation OK')
           EOF
 
       - name: Unit check - legacy metric + routers

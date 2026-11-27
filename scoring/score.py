@@ -151,10 +151,14 @@ def _gold_in_text(gold: str, text: str) -> bool:
     return False
 
 
-def v2_factual(output, reference):
+def v2_factual(output, reference, strict=False):
+    """`strict=True` drops the lenient fallbacks (opening-sentence candidates
+    and gold-in-text containment), leaving only the extracted final answer."""
     if not reference:
         return 0.0
     text = trim_continuation(output)
+    if strict:
+        return 1.0 if answer_match(extract_answer(text), reference) else 0.0
     for cand in _candidates(text, "factual_qa"):
         if answer_match(cand, reference):
             return 1.0
@@ -163,10 +167,14 @@ def v2_factual(output, reference):
     return 0.0
 
 
-def v2_reasoning(output, reference):
+def v2_reasoning(output, reference, strict=False):
+    """`strict=True` drops the lenient fallbacks (opening sentences, numeric
+    token appearing anywhere, gold-in-text containment)."""
     if not reference:
         return 0.0
     text = trim_continuation(output)
+    if strict:
+        return 1.0 if answer_match(extract_answer(text), reference) else 0.0
     for cand in _candidates(text, "reasoning"):
         if answer_match(cand, reference):
             return 1.0
@@ -177,12 +185,17 @@ def v2_reasoning(output, reference):
     return 0.0
 
 
-def v2_code(output, reference, fn=None, tests=None):
+def v2_code(output, reference, fn=None, tests=None, repair=True):
     """Execution-based correctness. Falls back to the legacy metric when the
-    task carries no unit tests (e.g. cycle-1 oracle data)."""
+    task carries no unit tests (e.g. cycle-1 oracle data).
+
+    `repair=False` disables `repair_code` so the truncation recovery and
+    function-name anchoring fixes can be ablated without new generations.
+    """
     if not tests:
         return score_code(output, reference), None
-    code = repair_code(extract_code(output, fn), fn)
+    extracted = extract_code(output, fn)
+    code = repair_code(extracted, fn) if repair else extracted
     if not code.strip():
         return 0.0, {"error": "no code extracted"}
     from scoring.exec_tests import run_tests

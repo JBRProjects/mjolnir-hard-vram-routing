@@ -227,10 +227,14 @@ leakage artefact. Cycle 2 replaced the measurement, not the router.
 
 \texttt{repair\_code} moved turbo's cycle-1 code score from 0.517 to 0.800;
 function-name anchoring moved it from 0.662 to 0.827 on live v2 data. These are
-post-hoc fixes made after inspecting outputs. Ultra's 0.968 code score under a
-128-token cap is unusually high, and the lenient matcher credits vector's
-invented follow-up Q\&A when it contains the gold word. Neither effect is
-quantified with an ablation, so the metric is defensible but not fully audited.
+post-hoc fixes made after inspecting outputs. Re-scoring the committed
+completions (\texttt{analysis/metric\_ablation.py}, no new generation) shows
+that strict matching drops factual QA from 0.917 / 0.733 / 0.917 to
+0.383 / 0.300 / 0.133, so the lenient matcher carried most QA headroom;
+without \texttt{repair\_code}, 15 tier-runs change and code_gen falls to
+0.588 / 0.050 / 0.918 from 0.659 / 0.143 / 0.968. Ultra's code score stays high
+without repair, so 0.968 is not mainly a repair artefact. The metric is
+defensible but remains post-hoc tuned and not fully audited.
 
 \section{Routing results as an instantiation}
 \label{sec:results}
@@ -263,7 +267,7 @@ The cost-aware pair model's frontier (cost ms / quality, $\lambda=0,0.05,0.1,
 $\to$ 20.8k/0.773; the selected point reaches about 96\% of oracle quality for
 about $1.2\times$ oracle cost.
 
-\subsection{Missing baselines and uncertainty}
+\subsection{Missing baselines, uncertainty and switch accounting}
 
 \begin{table}[t]
 \centering\small
@@ -275,21 +279,29 @@ always-turbo & 0.773 [0.662, 0.880] & 20,757.0 & 26.5\% \\
 always-vector & 0.407 [0.278, 0.537] & 51,597.5 & $-147.8\%$ \\
 always-ultra & 0.872 [0.779, 0.954] & 50,361.6 & 73.5\% \\
 static task rule & 0.872 [0.779, 0.951] & 41,176.0 & 73.5\% \\
-verified cascade (+ switch) & 0.890 [0.806, 0.963] & 38,329.6 & 82.4\% \\
-oracle & 0.927 [0.858, 0.981] & 25,737.3 & 100.0\% \\
+static rule + switches & 0.872 [0.781, 0.951] & 44,479.7 & 73.5\% \\
+verified cascade (+ switch) & 0.890 [0.807, 0.963] & 38,329.6 & 82.4\% \\
+learned cost-aware + switches & 0.890 [0.804, 0.963] & 33,721.4 & 82.4\% \\
+oracle & 0.927 [0.853, 0.983] & 25,737.3 & 100.0\% \\
+oracle + switches & 0.927 [0.858, 0.981] & 27,987.7 & 100.0\% \\
 \bottomrule
 \end{tabular}
-\caption{Baselines and bootstrap CIs from committed scores (10,000 resamples,
-seed 20261127). The static rule is code/reasoning $\to$ ultra, QA $\to$ turbo;
-it performs identically with metadata labels or prompt-derived labels.}
+\caption{Baselines, bootstrap CIs and switch charges from committed scores
+(10,000 resamples, seed 20261127). Rows without a switch suffix are
+generation-only; `+ switches` charges a recorded load whenever the tier changes
+between consecutive held-out requests (first load is setup). Always-X policies
+never switch. The static rule is code/reasoning $\to$ ultra, QA $\to$ turbo.}
 \end{table}
 
 Always-ultra scores 0.872 \emph{on the test split} (the all-180 mean is higher),
 below the cascade, but the paired bootstrap difference is $+0.019$ with 95\% CI
 $[-0.056,+0.093]$: the quality advantage is not established at $n=54$; the cost
 difference (38.3~s vs 50.4~s) is firmer. The static rule needs no metadata because
-\texttt{budget\_router.prompt\_type} infers type from prompt regexes. The learned
-router's extra $\sim$0.019 is suggestive, not significant.
+\texttt{budget\_router.prompt\_type} infers type from prompt regexes. With
+switches charged to all moving policies, the cost-aware router reaches 0.890 at
+33.7~s, cheaper than both the cascade and the static rule at the same measured
+quality; its $\sim$0.019 quality advantage over the static table is still inside
+the CI.
 
 \subsection{Memory budget and on-policy validation}
 
@@ -346,10 +358,12 @@ intrinsically dominated. Chat-endpoint probes for vector and ultra are future wo
   (Appendix~A); the external API path is untested.
 \item \textbf{Engine and cache confounds.} Binary mtime between runs, no archived
   hash, warm-cache switch timings, no CPU/RAM/disk/OS/power-plan record.
-\item \textbf{Architecture not isolated, metric tuned post-hoc, leniency
-  unquantified, 128-token cap;} see Sections~\ref{sec:method},~4.3.
-\item \textbf{Incomplete cost rows.} Only the cascade is charged tier switches;
-  learned and oracle policies are not.
+\item \textbf{Architecture not isolated, metric tuned post-hoc, 128-token cap;}
+  see Sections~\ref{sec:method},~4.3; strict/repair ablations are quantified.
+\item \textbf{Off-policy switch accounting.} The `+ switches` rows use recorded
+  warm-cache loads when the tier changes between consecutive held-out requests
+  in committed order; they do not model concurrency, cache misses or the reset
+  to the cheap tier outside the cascade path.
 \item \textbf{Three tiers} is an instantiation, not a general solution.
 \end{itemize}
 
@@ -366,8 +380,8 @@ intrinsically dominated. Chat-endpoint probes for vector and ultra are future wo
   a hashed engine binary, controlled cache state, system telemetry, and switches
   charged to all moving policies.
 \item \textbf{Evaluation rigor}: group-aware splits, near-duplicate audit,
-  repeated/grouped splits with CIs, strict-vs-lenient matching and
-  \texttt{repair\_code} ablations per tier.
+  repeated/grouped splits with CIs, and stricter answer/verifier designs that
+  retain coverage without the lenient fallbacks quantified in Section~4.3.
 \item \textbf{External API judge}: run the implemented grader backend with a
   configured key and report agreement/kappa against the primary metric.
 \item \textbf{Speculative-decoding extension}: use the cheap tier as a token-level
@@ -413,7 +427,8 @@ no external agreement number is claimed.
 
 Collection: \texttt{harness/run\_cycle2.ps1}; scoring: \texttt{scoring/score.py};
 reports: \texttt{analysis/report.py}, \texttt{report\_cascade.py},
-\texttt{review\_baselines.py}; verification: \texttt{analysis/verify\_results.py}.
+\texttt{review\_baselines.py}, \texttt{metric\_ablation.py}; verification:
+\texttt{analysis/verify\_results.py}.
 Unit checks and labelled mock pipelines run in CI without a GPU or API key.
 
 \begin{thebibliography}{99}

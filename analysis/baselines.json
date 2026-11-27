@@ -37,11 +37,29 @@
    "cost_ms": 51597.484,
    "quality": 0.407407
   },
-  "oracle (ceiling)": {
+  "learned cost-aware (+ switches)": {
+   "capture_pct": 82.353,
+   "ci": [
+    0.804012,
+    0.962963
+   ],
+   "cost_ms": 33721.368,
+   "quality": 0.890432
+  },
+  "oracle (+ switches)": {
    "capture_pct": 100.0,
    "ci": [
     0.858025,
     0.981481
+   ],
+   "cost_ms": 27987.703,
+   "quality": 0.927469
+  },
+  "oracle (ceiling)": {
+   "capture_pct": 100.0,
+   "ci": [
+    0.853395,
+    0.983025
    ],
    "cost_ms": 25737.333,
    "quality": 0.927469
@@ -54,6 +72,15 @@
    ],
    "cost_ms": 42016.866,
    "quality": 0.717593
+  },
+  "static task rule (+ switches)": {
+   "capture_pct": 73.529,
+   "ci": [
+    0.780864,
+    0.950617
+   ],
+   "cost_ms": 44479.729,
+   "quality": 0.871914
   },
   "static task rule (metadata)": {
    "capture_pct": 73.529,
@@ -76,7 +103,7 @@
   "verified cascade (+ recorded switch)": {
    "capture_pct": 82.353,
    "ci": [
-    0.805556,
+    0.807099,
     0.962963
    ],
    "cost_ms": 38329.614,

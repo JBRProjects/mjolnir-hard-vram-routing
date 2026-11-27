@@ -73,6 +73,8 @@ detail and the judge verdict when available.
 | `analysis/results.json` | machine-readable snapshot of every published number (see "Verification") |
 | `analysis/baselines.md` | missing single-tier / static-rule baselines with bootstrap CIs |
 | `analysis/baselines.json` | machine-readable snapshot of the baseline/CI table |
+| `analysis/metric_ablation.md` | strict-matching and no-repair re-scores of the committed raw completions |
+| `analysis/metric_ablation.json` | machine-readable snapshot of the metric ablation |
 | `analysis/table.md` | policy comparison, per-task quality, oracle distribution, frontier |
 | `analysis/report.md` | the full report regenerated from live data (`analysis/report.py`) |
 | `analysis/cost_quality.png` | the cost-vs-quality plot (core figure) |
