@@ -7,8 +7,60 @@
 [jve] listening on http://127.0.0.1:8082 (arch=2 vocab=248320)
 [jve] GET /health (0 body bytes)
 [jve] -> 200 (15 body bytes) {"status":"ok"}
-[jve] POST /completion (994 body bytes)
-[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
-[jve] prefill start n=180 (cache empty/invalid, prefix 0)
-[jve] prefill done n=180 in 26453ms
-[jve] -> 200 (196 body bytes) {"content":"def is_palindrome(s):\n    return s == s[::-1]\n","tokens_predicted"
+[jve] GET /health (0 body bytes)
+[jve] -> 200 (15 body bytes) {"status":"ok"}
+[jve] POST /completion (1008 body bytes)
+[jve] body {"prompt": "Solve each problem. Write at most three short sentences of work, then a final line 'Answer: <value>'. Start with the work. Never write <think>. Never write 'Answer:' before the work. Do not write options, new problems or markdown headings.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: If 3x + 5 = 20, what is x?\nWork: Subtract 5 from both sides: 3x = 15, so x = 5.\nAnswer: 5\n\nProblem: Two f
+[jve] prefill start n=206 (cache empty/invalid, prefix 0)
+[jve] prefill done n=206 in 32763ms
+[jve] -> 200 (298 body bytes) {"content":" The possible outcomes are (H, H), (H, T), (T, H), and (T, T
+[jve] POST /completion (1035 body bytes)
+[jve] body {"prompt": "Solve each problem. Write at most three short sentences of work, then a final line 'Answer: <value>'. Start with the work. Never write <think>. Never write 'Answer:' before the work. Do not write options, new problems or markdown headings.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: If 3x + 5 = 20, what is x?\nWork: Subtract 5 from both sides: 3x = 15, so x = 5.\nAnswer: 5\n\nProblem: A bag
+[jve] prefill start n=214 (cache valid, prefix 152)
+[jve] prefill done n=214 in 35482ms
+[jve] -> 200 (251 body bytes) {"content":" The first draw is 3/7 and the second is 2/6, so the probability is 
+[jve] POST /completion (992 body bytes)
+[jve] body {"prompt": "Solve each problem. Write at most three short sentences of work, then a final line 'Answer: <value>'. Start with the work. Never write <think>. Never write 'Answer:' before the work. Do not write options, new problems or markdown headings.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: If 3x + 5 = 20, what is x?\nWork: Subtract 5 from both sides: 3x = 15, so x = 5.\nAnswer: 5\n\nProblem: Two f
+[jve] prefill start n=205 (cache valid, prefix 152)
+[jve] prefill done n=205 in 33264ms
+[jve] -> 200 (290 body bytes) {"content":" There are 36 equally likely outcomes. The pairs that sum to 8 are (
+[jve] POST /completion (1143 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Finish the entire function before closing the fence. Do not add tests, example calls, explanations or a <think> block.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns
+[jve] prefill start n=198 (cache valid, prefix 0)
+[jve] prefill done n=198 in 36652ms
+[jve] -> 200 (343 body bytes) {"content":"def second_largest(nums):\n    if not nums:\n        return None\n  
+[jve] POST /completion (993 body bytes)
+[jve] body {"prompt": "Solve each problem. Write at most three short sentences of work, then a final line 'Answer: <value>'. Start with the work. Never write <think>. Never write 'Answer:' before the work. Do not write options, new problems or markdown headings.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: If 3x + 5 = 20, what is x?\nWork: Subtract 5 from both sides: 3x = 15, so x = 5.\nAnswer: 5\n\nProblem: If al
+[jve] prefill start n=213 (cache valid, prefix 0)
+[jve] prefill done n=213 in 45785ms
+[jve] -> 200 (264 body bytes) {"content":"\nIf all Bloops are Razzies and all Razzies are Lazzies, then by tra
+[jve] POST /completion (964 body bytes)
+[jve] body {"prompt": "Solve each problem. Write at most three short sentences of work, then a final line 'Answer: <value>'. Start with the work. Never write <think>. Never write 'Answer:' before the work. Do not write options, new problems or markdown headings.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: If 3x + 5 = 20, what is x?\nWork: Subtract 5 from both sides: 3x = 15, so x = 5.\nAnswer: 5\n\nProblem: Two f
+[jve] prefill start n=197 (cache valid, prefix 152)
+[jve] prefill done n=197 in 49029ms
+[jve] -> 200 (325 body bytes) {"content":" There are 36 equally likely outcomes. The sum is even in 18 of them
+[jve] POST /completion (966 body bytes)
+[jve] body {"prompt": "Solve each problem. Write at most three short sentences of work, then a final line 'Answer: <value>'. Start with the work. Never write <think>. Never write 'Answer:' before the work. Do not write options, new problems or markdown headings.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: If 3x + 5 = 20, what is x?\nWork: Subtract 5 from both sides: 3x = 15, so x = 5.\nAnswer: 5\n\nProblem: In a 
+[jve] prefill start n=200 (cache valid, prefix 152)
+[jve] prefill done n=200 in 40765ms
+[jve] -> 200 (313 body bytes) {"content":"\nA 52-card deck has 52 choose 5 possible hands.\n52 choose 5 = 52! 
+[jve] POST /completion (974 body bytes)
+[jve] body {"prompt": "Solve each problem. Write at most three short sentences of work, then a final line 'Answer: <value>'. Start with the work. Never write <think>. Never write 'Answer:' before the work. Do not write options, new problems or markdown headings.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: If 3x + 5 = 20, what is x?\nWork: Subtract 5 from both sides: 3x = 15, so x = 5.\nAnswer: 5\n\nProblem: A rec
+[jve] prefill start n=201 (cache valid, prefix 152)
+[jve] prefill done n=201 in 33154ms
+[jve] -> 200 (299 body bytes) {"content":"\nLet the width be w and the length be 2w. The perimeter is 2w + 2(2
+[jve] POST /completion (1106 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Finish the entire function before closing the fence. Do not add tests, example calls, explanations or a <think> block.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns
+[jve] prefill start n=192 (cache valid, prefix 0)
+[jve] prefill done n=192 in 36116ms
+[jve] -> 200 (272 body bytes) {"content":"def flatten(nested):\n    result = []\n    for sublist in nested:\n 
+[jve] POST /completion (975 body bytes)
+[jve] body {"prompt": "Solve each problem. Write at most three short sentences of work, then a final line 'Answer: <value>'. Start with the work. Never write <think>. Never write 'Answer:' before the work. Do not write options, new problems or markdown headings.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: If 3x + 5 = 20, what is x?\nWork: Subtract 5 from both sides: 3x = 15, so x = 5.\nAnswer: 5\n\nProblem: A sum
+[jve] prefill start n=207 (cache valid, prefix 0)
+[jve] prefill done n=207 in 33924ms
+[jve] -> 200 (261 body bytes) {"content":"\nA sum of $1000 doubles every 3 years.\nAfter 6 years it has double
+[jve] POST /completion (1120 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Finish the entire function before closing the fence. Do not add tests, example calls, explanations or a <think> block.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns
+[jve] prefill start n=191 (cache valid, prefix 0)
+[jve] prefill done n=191 in 33348ms
+[jve] -> 200 (187 body bytes) {"content":"def word_count(text):\n    return len\n","tokens_predicted":11,"toke

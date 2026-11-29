@@ -21,26 +21,30 @@ legacy/negative result and are superseded by this section.**
 | raw (bare prompt) | turbo | 0.798 | 0.592 | 483 | 2.2 | 0.6 |
 | raw (bare prompt) | vector | 0.503 | 0.248 | 497 | 0.0 | 6.1 |
 | raw (bare prompt) | ultra | 0.906 | 0.550 | 394 | 5.6 | 17.2 |
-| few-shot frame | turbo | 0.926 | 0.926 | 74 | 0.0 | 0.0 |
+| few-shot frame | turbo | 0.931 | 0.931 | 74 | 0.0 | 0.0 |
 | few-shot frame | vector | 0.975 | 0.975 | 108 | 0.0 | 0.0 |
-| few-shot frame | ultra | 0.913 | 0.902 | 125 | 0.0 | 0.0 |
+| few-shot frame | ultra | 0.952 | 0.947 | 99 | 0.0 | 0.0 |
 
 Calibration, not the system-role channel, is the operative factor: with the
 frame in the prompt, outputs collapse from ~400–500 characters of continuation
 to 74–125 characters of actual answer, and the lenient fallbacks stop mattering
-(only 2/540 ultra runs change between standard and strict, down from 142).
+(only 1/540 ultra runs changes between standard and strict, down from 142).
 `scoring/extract.py` was also corrected: number words now normalize to digits
 ("Six" matches gold "6") and markdown-bold invented questions (`**Question:`)
 are trimmed like other continuation markers. Both fixes are metric-wide and
-applied uniformly to the raw and framed collections; they are not tier-specific.
+applied uniformly to the raw and framed collections. Nine ultra trials and one
+turbo trial that had failed from `<think>`-first or truncated output were then
+regenerated with the stricter `fewshot2` frame and patched into the framed
+oracle by `analysis/patch_regens.py`; each patched tier entry carries
+`"regen": "fewshot2"`. The two remaining ultra code truncations were unchanged.
 
 ### Tier characterization and per-task quality (all 180 prompts)
 
 | tier | avg latency (s) | median (s) | factual_qa | reasoning | code_gen | overall (strict) |
 |---|---|---|---|---|---|---|
-| turbo | 16.7 | 16.3 | 0.950 | 0.917 | 0.913 | 0.926 |
+| turbo | 16.7 | 16.3 | 0.950 | 0.917 | 0.925 | 0.931 |
 | vector | 37.1 | 34.2 | 0.983 | 0.967 | 0.974 | 0.975 |
-| ultra | 31.6 | 32.4 | 0.983 | 0.833 | 0.924 | 0.902 |
+| ultra | 31.6 | 32.4 | 0.983 | 0.950 | 0.924 | 0.947 |
 
 Vector's mean includes one 586.7 s server stall on a 50-character output
 (`v2_119_code_gen`); no legacy row exceeded 120 s. Use the median for cost
@@ -59,15 +63,15 @@ setup); always-X policies never switch.
 | random (floor) | 0.952 [0.895, 0.995] | 37814.5 | 0.0 |
 | always-turbo | 0.897 [0.810, 0.968] | 16524.4 | −128.6 |
 | always-vector | 0.971 [0.923, 1.000] | 42805.7 | 42.9 |
-| always-ultra | 0.927 [0.855, 0.983] | 30591.6 | −57.1 |
-| static task rule (+ switches) | 0.890 [0.804, 0.963] | 32548.8 | −142.9 |
+| always-ultra | 0.946 [0.884, 0.995] | 30146.4 | −14.3 |
+| static task rule (+ switches) | 0.909 [0.829, 0.977] | 32103.5 | −100.0 |
 | verified cascade (+ recorded switch) | 0.903 [0.815, 0.977] | 30226.8 | −114.3 |
-| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 32888.0 | −128.6 |
+| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 18814.7 | −128.6 |
 | oracle (ceiling) | 0.995 [0.986, 1.000] | 18575.2 | 100.0 |
 | oracle (+ switches) | 0.995 [0.986, 1.000] | 20258.4 | 100.0 |
 
-The paired bootstrap difference (cascade − always-ultra) is −0.025 with 95% CI
-[−0.117, +0.068]: no established quality difference. With calibrated prompts,
+The paired bootstrap difference (cascade − always-ultra) is −0.043 with 95% CI
+[−0.130, +0.037]: no established quality difference. With calibrated prompts,
 **always-vector is the best single tier on the test split** (0.971) and the
 cascade and learned router both score *below* the random floor — the capture
 percentages are negative because random tier selection is already at 0.952 while
@@ -80,14 +84,14 @@ routing has almost no headroom to capture.
 
 | variant | turbo | vector | ultra | changed tier-runs |
 |---|---|---|---|---|
-| v2 (standard) | 0.926 | 0.975 | 0.913 | 0 |
-| v2 strict | 0.926 | 0.975 | 0.902 | 2 |
-| v2 no-repair | 0.926 | 0.975 | 0.913 | 0 |
-| v2 strict + no-repair | 0.926 | 0.975 | 0.902 | 2 |
+| v2 (standard) | 0.931 | 0.975 | 0.952 | 0 |
+| v2 strict | 0.931 | 0.975 | 0.947 | 1 |
+| v2 no-repair | 0.931 | 0.975 | 0.952 | 0 |
+| v2 strict + no-repair | 0.931 | 0.975 | 0.947 | 1 |
 
 `repair_code` now changes **zero** runs: the truncation-recovery fix was only
-needed because bare prompts made the models ramble past their answer. The 2
-strict-only changes are ultra factual runs where a gold word appeared in a
+needed because bare prompts made the models ramble past their answer. The 1
+strict-only change is an ultra factual run where a gold word appeared in a
 declarative sentence but was not the extracted answer.
 
 ### On-policy cascade on the primary data

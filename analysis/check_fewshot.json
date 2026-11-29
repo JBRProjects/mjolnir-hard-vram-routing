@@ -2,7 +2,7 @@
  "prompts": 180,
  "task": {
   "code_gen": {
-   "turbo": 0.9125,
+   "turbo": 0.925,
    "ultra": 0.923611,
    "vector": 0.973611
   },
@@ -13,7 +13,7 @@
   },
   "reasoning": {
    "turbo": 0.916667,
-   "ultra": 0.833333,
+   "ultra": 0.95,
    "vector": 0.966667
   }
  },
@@ -21,20 +21,20 @@
   "turbo": {
    "continuation_pct": 0.0,
    "leniency_dependent_runs": 0,
-   "mean_chars": 73.7,
-   "mean_latency_ms": 16670.9,
+   "mean_chars": 74.1,
+   "mean_latency_ms": 16708.3,
    "multichoice_pct": 0.0,
-   "standard": 0.926389,
-   "strict": 0.926389
+   "standard": 0.930556,
+   "strict": 0.930556
   },
   "ultra": {
    "continuation_pct": 0.0,
-   "leniency_dependent_runs": 2,
-   "mean_chars": 125.3,
-   "mean_latency_ms": 31596.2,
+   "leniency_dependent_runs": 1,
+   "mean_chars": 99.1,
+   "mean_latency_ms": 30775.1,
    "multichoice_pct": 0.0,
-   "standard": 0.913426,
-   "strict": 0.902315
+   "standard": 0.952315,
+   "strict": 0.946759
   },
   "vector": {
    "continuation_pct": 0.0,

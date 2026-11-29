@@ -20,8 +20,11 @@ span without changing the scoring code. The frame is deliberately small (two
 examples) because these are small models and a long instruction is itself
 continued as text.
 
-Cycle-2 data is kept as ``framing="raw"`` for comparison; new collections
-default to ``framing="fewshot"``.
+Cycle-2 data is kept as ``framing="raw"``; the first framed collection is
+``"fewshot"``. ``"fewshot2"`` strengthens the reasoning frame after an audit
+found ultra emitting ``Answer:`` before a long ``<think>`` block and then
+truncating before its actual answer. It is a distinct mode so the earlier data
+stays exactly reproducible.
 """
 
 # Turn-end tokens and the start of the next invented turn. Truncating here is
@@ -37,6 +40,7 @@ EXAMPLE_QUESTIONS = [
     "What is the capital of France?",
     "What gas do plants absorb during photosynthesis?",
     "A pen costs 2 dollars. How much do 5 pens cost?",
+    "If 3x + 5 = 20, what is x?",
     "Write a Python function first_word(text) that returns the first "
     "whitespace-separated word, or an empty string.",
     "Write a Python function sum_positive(nums) that returns the sum of the "
@@ -91,10 +95,48 @@ CODE_TMPL = (
     "```python\n"
 )
 
+REASON_TMPL_V2 = (
+    "Solve each problem. Write at most three short sentences of work, then a "
+    "final line 'Answer: <value>'. Start with the work. Never write <think>. "
+    "Never write 'Answer:' before the work. Do not write options, new problems "
+    "or markdown headings.\n\n"
+    "Problem: A pen costs 2 dollars. How much do 5 pens cost?\n"
+    "Work: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\n"
+    "Answer: 10\n\n"
+    "Problem: If 3x + 5 = 20, what is x?\n"
+    "Work: Subtract 5 from both sides: 3x = 15, so x = 5.\n"
+    "Answer: 5\n\n"
+    "Problem: {q}\n"
+    "Work:"
+)
+
+CODE_TMPL_V2 = (
+    "Write the requested Python function in a single fenced code block. Finish "
+    "the entire function before closing the fence. Do not add tests, example "
+    "calls, explanations or a <think> block.\n\n"
+    "Request: Write a Python function first_word(text) that returns the first "
+    "whitespace-separated word, or an empty string.\nCode:\n```python\n"
+    "def first_word(text):\n    parts = text.split()\n"
+    "    return parts[0] if parts else \"\"\n```\n\n"
+    "Request: Write a Python function sum_positive(nums) that returns the sum of "
+    "the positive numbers in nums.\nCode:\n```python\n"
+    "def sum_positive(nums):\n    total = 0\n    for n in nums:\n"
+    "        if n > 0:\n            total += n\n    return total\n```\n\n"
+    "Request: {q}\nCode:\n```python\n"
+)
+
+V2_STOP_EXTRA = ["\nProblem:", "\nRequest:", "**Question:", "**Answer:"]
+
 _TEMPLATES = {
     "factual_qa": FACTUAL_TMPL,
     "reasoning": REASON_TMPL,
     "code_gen": CODE_TMPL,
+}
+
+_TEMPLATES_V2 = {
+    "factual_qa": FACTUAL_TMPL,
+    "reasoning": REASON_TMPL_V2,
+    "code_gen": CODE_TMPL_V2,
 }
 
 
@@ -103,17 +145,21 @@ def format_prompt(row, framing="fewshot"):
 
     ``framing="raw"`` reproduces the cycle-2 collection exactly (bare prompt, no
     stop sequences). ``framing="fewshot"`` wraps the prompt in the task frame and
-    returns the stop list to send with the request.
+    returns the stop list to send with the request; ``framing="fewshot2"`` uses
+    the strengthened reasoning/code frame and extra stops.
     """
     prompt = row.get("prompt", "")
     if framing == "raw":
         return prompt, []
-    tmpl = _TEMPLATES.get(row.get("task", ""))
+    task = row.get("task", "")
+    tmpl = (_TEMPLATES_V2 if framing == "fewshot2" else _TEMPLATES).get(task)
     if tmpl is None:
         return prompt, []
     # str.replace, not str.format: eval prompts contain braces (code samples).
     text = tmpl.replace("{q}", prompt)
     stop = list(COMMON_STOP)
-    if row.get("task") == "code_gen":
+    if framing == "fewshot2":
+        stop.extend(V2_STOP_EXTRA)
+    if task == "code_gen":
         stop.append("```")   # the opening fence is in the frame; stop at the close
     return text, stop

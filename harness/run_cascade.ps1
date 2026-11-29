@@ -17,7 +17,7 @@ param(
     [int]$Timeout = 600,
     [int]$Limit = 0,
     [switch]$Mock,
-    [ValidateSet("fewshot", "raw")][string]$Framing = "fewshot",
+    [ValidateSet("fewshot2", "fewshot", "raw")][string]$Framing = "fewshot",
     [ValidateSet("lenient", "strict")][string]$Match = "lenient",
     [string]$Out = ""
 )
@@ -39,9 +39,17 @@ if ($Limit -gt 0) { $hargs += @("--limit", $Limit) }
 python @hargs
 if ($LASTEXITCODE -ne 0) { Write-Output "[cascade] harness failed"; exit 1 }
 
-$primary = (-not $Mock) -and ($Framing -eq "fewshot") -and ($Match -eq "strict")
-$scores = $(if ($primary) { "scoring\scores_v2_fewshot.jsonl" } else { "scoring\scores_v2.jsonl" })
-$oracle = $(if ($primary) { "harness\oracle_v2_fewshot.jsonl" } else { "harness\oracle_v2.jsonl" })
+$scores = "scoring\scores_v2.jsonl"
+$oracle = "harness\oracle_v2.jsonl"
+if (-not $Mock -and $Match -eq "strict") {
+    if ($Framing -eq "fewshot2") {
+        $scores = "scoring\scores_v2_fewshot2.jsonl"
+        $oracle = "harness\oracle_v2_fewshot2.jsonl"
+    } elseif ($Framing -eq "fewshot") {
+        $scores = "scoring\scores_v2_fewshot.jsonl"
+        $oracle = "harness\oracle_v2_fewshot.jsonl"
+    }
+}
 
 python "analysis\report_cascade.py" --onpolicy $Out --scores $scores --oracle $oracle `
     --out (Join-Path $ROOT "analysis\cascade_report$suffix.md") `

@@ -4,10 +4,10 @@
  "n_bootstrap": 10000,
  "paired_cascade_minus_ultra": {
   "ci": [
-   -0.117284,
-   0.067901
+   -0.12963,
+   0.037037
   ],
-  "mean": -0.024691
+  "mean": -0.04321
  },
  "policies": {
   "always-turbo": {
@@ -20,13 +20,13 @@
    "quality": 0.896605
   },
   "always-ultra": {
-   "capture_pct": -57.143,
+   "capture_pct": -14.286,
    "ci": [
-    0.854938,
-    0.983025
+    0.884259,
+    0.99537
    ],
-   "cost_ms": 30591.604,
-   "quality": 0.927469
+   "cost_ms": 30146.394,
+   "quality": 0.945988
   },
   "always-vector": {
    "capture_pct": 42.857,
@@ -43,7 +43,7 @@
     0.813272,
     0.967593
    ],
-   "cost_ms": 32888.002,
+   "cost_ms": 18814.73,
    "quality": 0.896605
   },
   "oracle (+ switches)": {
@@ -74,31 +74,31 @@
    "quality": 0.95216
   },
   "static task rule (+ switches)": {
-   "capture_pct": -142.857,
+   "capture_pct": -100.0,
    "ci": [
-    0.804012,
-    0.962963
+    0.828704,
+    0.976852
    ],
-   "cost_ms": 32548.757,
-   "quality": 0.890432
+   "cost_ms": 32103.547,
+   "quality": 0.908951
   },
   "static task rule (metadata)": {
-   "capture_pct": -142.857,
+   "capture_pct": -100.0,
    "ci": [
-    0.804012,
-    0.962963
+    0.828704,
+    0.976852
    ],
-   "cost_ms": 29245.054,
-   "quality": 0.890432
+   "cost_ms": 28799.843,
+   "quality": 0.908951
   },
   "static task rule (prompt-derived)": {
-   "capture_pct": -142.857,
+   "capture_pct": -100.0,
    "ci": [
-    0.804012,
-    0.962963
+    0.828704,
+    0.976852
    ],
-   "cost_ms": 29245.054,
-   "quality": 0.890432
+   "cost_ms": 28799.843,
+   "quality": 0.908951
   },
   "verified cascade (+ recorded switch)": {
    "capture_pct": -114.286,

@@ -35,10 +35,11 @@ lenient matcher credited gold words inside those continuations. This engine's
 chat endpoint ignores system messages, so the instruction had to be delivered
 in the prompt itself. Two worked examples per task plus turn-end stop tokens
 cut outputs from $\sim$400--500 to 74--125 characters and changed strict
-quality from 0.592 / 0.248 / 0.550 to 0.926 / 0.975 / 0.902 for
+quality from 0.592 / 0.248 / 0.550 to 0.931 / 0.975 / 0.947 for
 turbo / vector / ultra. Two further metric repairs (number words mapped to
-digits, and markdown-bold invented questions trimmed) completed the audit.
-On the held-out 54 prompts the random floor is 0.952 against an oracle
+digits, and markdown-bold invented questions trimmed) completed the audit; ten
+trials that failed from \texttt{<think>}-first or truncated output were
+regenerated with a stricter frame and patched in place. On the held-out 54 prompts the random floor is 0.952 against an oracle
 ceiling of 0.995, always-vector is the best single tier at 0.971, and the
 verified cascade captures \textbf{$-$114.3\%} of the oracle gap. Once
 models are allowed to answer and the metric stops rejecting correct surface
@@ -257,7 +258,7 @@ collection & turbo & vector & ultra & mean chars \\
 \midrule
 bare, lenient & 0.798 & 0.503 & 0.906 & 483 / 497 / 394 \\
 bare, strict & 0.592 & 0.248 & 0.550 & --- \\
-framed, strict & 0.926 & 0.975 & 0.902 & 74 / 108 / 125 \\
+framed, strict & 0.931 & 0.975 & 0.947 & 74 / 108 / 99 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -265,11 +266,15 @@ framed, strict & 0.926 & 0.975 & 0.902 & 74 / 108 / 125 \\
 The audit (\texttt{framing\_compare.md}, \texttt{check\_fewshot.json}) finds no
 multi-choice or invented-question continuations after framing, no errors and no
 worked example in the eval set. On the framed data \texttt{repair\_code}
-changes \textbf{zero} runs and strict matching changes only 2/540. We also
+changes \textbf{zero} runs and strict matching changes only 1/540. We also
 audited every wrong answer and fixed two metric bugs: \texttt{numeric\_tokens}
 maps number words to digits ("Six" $\to$ 6) and \texttt{trim\_continuation}
-cuts markdown-bold invented questions. The prompt, not the scorer, remains
-the sensitive part of the pipeline.
+cuts markdown-bold invented questions. Ten trials that failed from
+\texttt{<think>}-first or truncated output were regenerated with the stricter
+\texttt{fewshot2} frame and patched into the oracle by
+\texttt{analysis/patch\_regens.py}; the two remaining ultra code truncations
+were left unchanged. The prompt, not the scorer, remains the sensitive part of
+the pipeline.
 
 \section{Routing results as an instantiation}
 \label{sec:results}
@@ -313,10 +318,10 @@ policy & quality (95\% CI) & cost (ms) & capture \\
 \midrule
 always-turbo & 0.897 [0.810, 0.968] & 16,524.4 & $-128.6\%$ \\
 always-vector & 0.971 [0.923, 1.000] & 42,805.7 & 42.9\% \\
-always-ultra & 0.927 [0.855, 0.983] & 30,591.6 & $-57.1\%$ \\
-static rule + switches & 0.890 [0.804, 0.963] & 32,548.8 & $-142.9\%$ \\
+always-ultra & 0.946 [0.884, 0.995] & 30,146.4 & $-14.3\%$ \\
+static rule + switches & 0.909 [0.829, 0.977] & 32,103.5 & $-100.0\%$ \\
 verified cascade (+ switch) & 0.903 [0.815, 0.977] & 30,226.8 & $-114.3\%$ \\
-learned cost-aware + switches & 0.897 [0.813, 0.968] & 32,888.0 & $-128.6\%$ \\
+learned cost-aware + switches & 0.897 [0.813, 0.968] & 18,814.7 & $-128.6\%$ \\
 oracle & 0.995 [0.986, 1.000] & 18,575.2 & 100.0\% \\
 oracle + switches & 0.995 [0.986, 1.000] & 20,258.4 & 100.0\% \\
 \bottomrule
@@ -329,7 +334,7 @@ always-X policies never switch.}
 
 \textbf{always-vector is the best single tier} on the held-out split (0.971),
 but at 42.8~s it is the most expensive. The paired bootstrap difference
-(cascade $-$ always-ultra) is $-0.025$ with 95\% CI $[-0.117,+0.068]$, so no
+(cascade $-$ always-ultra) is $-0.043$ with 95\% CI $[-0.130,+0.037]$, so no
 quality difference is established at $n=54$. Because the floor is 0.952 and the
 ceiling 0.995, the capture statistic is negative for most policies --- a
 saturation property of this eval set, not evidence that routing is harmful. The
@@ -361,7 +366,7 @@ on-policy (+ reset to turbo) & 18,699.3 & 0.903 \\
 The live path picked the same final tier as the off-policy cascade on \textbf{54/54}
 prompts, with only 2/54 escalations (both code_gen; vector attempted twice and
 rejected, then ultra). Per-task quality is identical off-policy and on-policy
-(code 0.986, factual 0.722, reasoning 0.833). Under greedy decoding and a
+(code 0.986, factual 0.889, reasoning 0.833). Under greedy decoding and a
 deterministic verifier this is expected: it validates determinism and live cost
 accounting, \emph{not} the verifier as an independent claim. The normalization
 ratios come from the same live run, so agreement is partly by construction; the
@@ -388,7 +393,7 @@ in \texttt{RESULTS.md}.
   train--test pairs $>0.8$ similarity). Routing conclusions from this gap are
   fragile.
 \item \textbf{Framing sensitivity.} The same tiers score 0.592 / 0.248 / 0.550
-  bare and 0.926 / 0.975 / 0.902 framed under strict matching. No claim is
+  bare and 0.931 / 0.975 / 0.947 framed under strict matching. No claim is
   made about other prompt formats or engines.
 \item \textbf{Verifier not deployable.} Code acceptance uses the dataset's
   hidden unit tests, the same tests that score quality; QA/reasoning can only

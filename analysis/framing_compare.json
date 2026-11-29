@@ -2,7 +2,7 @@
  "few-shot frame": {
   "per_task": {
    "code_gen": {
-    "turbo": 0.9125,
+    "turbo": 0.925,
     "ultra": 0.923611111111111,
     "vector": 0.9736111111111111
    },
@@ -13,7 +13,7 @@
    },
    "reasoning": {
     "turbo": 0.9166666666666666,
-    "ultra": 0.8333333333333334,
+    "ultra": 0.95,
     "vector": 0.9666666666666667
    }
   },
@@ -22,13 +22,13 @@
    "turbo": {
     "error_pct": 0.0,
     "invented_question_pct": 0.0,
-    "mean_chars": 73.7,
+    "mean_chars": 74.1,
     "multichoice_pct": 0.0
    },
    "ultra": {
     "error_pct": 0.0,
     "invented_question_pct": 0.0,
-    "mean_chars": 125.3,
+    "mean_chars": 99.1,
     "multichoice_pct": 0.0
    },
    "vector": {
@@ -39,13 +39,13 @@
    }
   },
   "standard": {
-   "turbo": 0.9263888888888889,
-   "ultra": 0.9134259259259259,
+   "turbo": 0.9305555555555556,
+   "ultra": 0.9523148148148147,
    "vector": 0.974537037037037
   },
   "strict": {
-   "turbo": 0.9263888888888889,
-   "ultra": 0.9023148148148148,
+   "turbo": 0.9305555555555556,
+   "ultra": 0.9467592592592592,
    "vector": 0.974537037037037
   }
  },

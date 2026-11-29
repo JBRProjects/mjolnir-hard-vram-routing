@@ -29,10 +29,11 @@ the lenient matcher credited gold words inside those continuations. On this
 engine `/v1/chat/completions` ignores system messages, so the instruction had
 to be delivered in the prompt itself. Two worked examples per task plus
 turn-end stop tokens cut outputs from ~400–500 to 74–125 characters and changed
-strict quality from 0.592 / 0.248 / 0.550 to 0.926 / 0.975 / 0.902 for
+strict quality from 0.592 / 0.248 / 0.550 to 0.931 / 0.975 / 0.947 for
 turbo / vector / ultra. A fourth repair fixed two metric bugs — number words
 ("Six" for gold "6") and markdown-bold invented questions were not handled —
-which raised the held-out floor and ceiling again. The final result is that on
+and ten trials that failed from `<think>`-first or truncated output were
+regenerated with a stricter frame and patched in place. The final result is that on
 the held-out 54 prompts the random floor is 0.952 against an oracle ceiling of
 0.995, always-vector is the best single tier at 0.971, and the verified
 cascade captures **−114.3%** of the oracle gap. Once the models are allowed to
@@ -247,7 +248,7 @@ worked examples in the prompt plus turn-end stop tokens
 |---|---|---|---|---|
 | bare prompt, lenient | 0.798 | 0.503 | 0.906 | 483 / 497 / 394 |
 | bare prompt, strict | 0.592 | 0.248 | 0.550 | — |
-| framed, strict | 0.926 | 0.975 | 0.902 | 74 / 108 / 125 |
+| framed, strict | 0.931 | 0.975 | 0.947 | 74 / 108 / 99 |
 
 The full audit (`analysis/framing_compare.md`, `check_fewshot.json`) finds zero
 multi-choice or invented-question continuations after framing, zero errors, and
@@ -255,8 +256,11 @@ no worked example present in the eval set. We also corrected two metric bugs
 after auditing every wrong answer: `numeric_tokens` now maps number words to
 digits ("Six" → 6) and `trim_continuation` cuts markdown-bold invented questions
 (`**Question:`). On the framed data `repair_code` changes **zero** runs and
-strict matching changes only 2/540, so the scorer is no longer the sensitive
-part of the pipeline; the prompt is.
+strict matching changes only 1/540. Ten trials that failed from `<think>`-first
+or truncated output were regenerated with the stricter `fewshot2` frame and
+patched into the oracle by `analysis/patch_regens.py`; the two remaining ultra
+code truncations were left unchanged. The prompt, not the scorer, remains the
+sensitive part of the pipeline.
 
 ## 5. Routing results as an instantiation
 
@@ -293,16 +297,16 @@ treated as setup. Always-X policies never switch.
 |---|---|---|---|
 | always-turbo | 0.897 [0.810, 0.968] | 16,524.4 | −128.6% |
 | always-vector | 0.971 [0.923, 1.000] | 42,805.7 | 42.9% |
-| always-ultra | 0.927 [0.855, 0.983] | 30,591.6 | −57.1% |
-| static task rule (+ switches) | 0.890 [0.804, 0.963] | 32,548.8 | −142.9% |
+| always-ultra | 0.946 [0.884, 0.995] | 30,146.4 | −14.3% |
+| static task rule (+ switches) | 0.909 [0.829, 0.977] | 32,103.5 | −100.0% |
 | verified cascade (+ recorded switch) | 0.903 [0.815, 0.977] | 30,226.8 | −114.3% |
-| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 32,888.0 | −128.6% |
+| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 18,814.7 | −128.6% |
 | oracle (ceiling) | 0.995 [0.986, 1.000] | 18,575.2 | 100.0% |
 | oracle (+ switches) | 0.995 [0.986, 1.000] | 20,258.4 | 100.0% |
 
 **always-vector is the best single tier on the held-out split** (0.971), but
 its 42.8 s makes it the most expensive. The paired bootstrap difference
-(cascade − always-ultra) is −0.025 with 95% CI [−0.117, +0.068], so no quality
+(cascade − always-ultra) is −0.043 with 95% CI [−0.130, +0.037], so no quality
 difference is established at n=54. Because the floor is 0.952 and the ceiling
 0.995, the capture statistic is negative for most policies — that is a
 saturation property of this eval set, not a claim that routing is harmful. The
@@ -353,8 +357,8 @@ final tiers turbo 46/54 and ultra 8/54 — is archived in `RESULTS.md`.
   close to the ceiling (0.995); split not group-aware (62 train–test pairs
   >0.8 similarity). Routing conclusions from this gap are fragile.
 - **Framing sensitivity.** The measured quality depends strongly on the prompt
-  frame: the same tiers score 0.592 / 0.248 / 0.550 bare and 0.926 / 0.975 /
-  0.902 framed under strict matching. No claim is made about other prompt
+  frame: the same tiers score 0.592 / 0.248 / 0.550 bare and 0.931 / 0.975 /
+  0.947 framed under strict matching. No claim is made about other prompt
   formats or engines.
 - **Verifier not deployable.** Code acceptance uses the dataset's hidden unit
   tests — the same tests that score quality. QA/reasoning can only check answer

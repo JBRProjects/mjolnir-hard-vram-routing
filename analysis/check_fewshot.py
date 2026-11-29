@@ -30,6 +30,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--oracle", default=str(BASE / "harness" / "oracle_v2_fewshot.jsonl"))
     ap.add_argument("--json", default=str(BASE / "analysis" / "check_fewshot.json"))
+    ap.add_argument("--framing", default="fewshot",
+                    help="expected framing label in every row")
     ap.add_argument("--tiers", nargs="*", default=TIERS,
                     help="tiers this pass contains (default: all three)")
     ap.add_argument("--partial", action="store_true",
@@ -65,8 +67,8 @@ def main():
              (BASE / "eval_prompts" / "prompts_v2.jsonl").read_text(encoding="utf-8").splitlines()
              if l.strip())}
     for r in rows:
-        if r.get("framing") != "fewshot":
-            problems.append(f"{r.get('id')}: framing={r.get('framing')!r}")
+        if r.get("framing") != args.framing:
+            problems.append(f"{r.get('id')}: framing={r.get('framing')!r} (expected {args.framing!r})")
         g = gold.get(r.get("id"))
         if g is None:
             problems.append(f"unknown id {r.get('id')}")

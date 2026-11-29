@@ -78,8 +78,10 @@ The cycle-1 metric is still available for comparison: `--metric legacy`.
 
 ## Repro
 
-Primary collection (few-shot framing + strict matching, 2026-11-28; the legacy
-bare-prompt cycle-2 data is kept for comparison):
+Primary collection (few-shot framing + strict matching; the legacy bare-prompt
+cycle-2 data is kept for comparison). Ten trials that truncated or misformatted
+were regenerated with the stricter `fewshot2` frame and patched in place by
+`analysis/patch_regens.py`; each patched tier entry carries `"regen": "fewshot2"`.
 
 ```bash
 python eval_prompts/build_prompts_v2.py          # -> eval_prompts/prompts_v2.jsonl
@@ -103,9 +105,10 @@ Q&A and ultra emits multiple-choice quizzes, which the lenient matcher then
 partly credited. `/v1/chat/completions` on this engine does **not** apply a chat
 template (system messages are ignored), so a system prompt cannot fix it.
 `harness/prompt_format.py` therefore wraps each task prompt in a two-example
-answer frame and returns turn-end stop tokens. Both harnesses default to
-`--framing fewshot`; `--framing raw` reproduces the legacy cycle-2 collection
-(`harness/oracle_v2.jsonl`), which is kept for comparison only.
+answer frame and returns turn-end stop tokens. All harnesses default to
+`--framing fewshot`; `--framing fewshot2` is a stricter variant (explicit "start
+with the work, never write `<think>`") used only to regenerate the ten
+misformatted trials. `--framing raw` reproduces the legacy cycle-2 collection.
 
 On-policy cascade on the primary data (needs the live engine and
 `harness/switch_cost.json`):

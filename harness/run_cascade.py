@@ -217,7 +217,7 @@ def main():
                     help="dry run with deterministic synthetic outputs; NOT results")
     ap.add_argument("--limit", type=int, default=0, help="cap on prompts (0 = all)")
     ap.add_argument("--n-predict", type=int, default=128)
-    ap.add_argument("--framing", choices=["fewshot", "raw"], default="fewshot",
+    ap.add_argument("--framing", choices=["fewshot2", "fewshot", "raw"], default="fewshot",
                     help="fewshot (default) wraps each task prompt in a two-example "
                          "answer frame and sends stop tokens; raw reproduces the "
                          "cycle-2 bare-prompt collection")

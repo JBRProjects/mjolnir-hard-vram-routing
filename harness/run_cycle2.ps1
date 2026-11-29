@@ -13,7 +13,7 @@ param(
     [int]$EvalCtx = 2048,
     [int]$NPredict = 128,
     [int]$Timeout = 600,
-    [ValidateSet("fewshot", "raw")][string]$Framing = "fewshot"
+    [ValidateSet("fewshot2", "fewshot", "raw")][string]$Framing = "fewshot"
 )
 $ErrorActionPreference = "Continue"
 $ROOT = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path

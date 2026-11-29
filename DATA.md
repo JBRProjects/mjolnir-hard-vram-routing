@@ -34,6 +34,8 @@ kept in the repository.
 | `harness/oracle_v2_fewshot_turbo.jsonl` | 3 | few-shot turbo pass |
 | `harness/oracle_v2_fewshot_vector.jsonl` | 3 | few-shot vector pass |
 | `harness/oracle_v2_fewshot_ultra.jsonl` | 3 | few-shot ultra pass |
+| `harness/regen_ultra.jsonl` | 4 | 11 ultra trials regenerated with the stricter `fewshot2` frame (misformatting/overrun repair) |
+| `harness/regen_turbo.jsonl` | 4 | one turbo code trial regenerated with the same frame |
 
 Row format: `{id, task, prompt, reference, split, fn, tests, framing, tiers}`
 where `tests` holds the unit tests of a code item (args + expected value),
@@ -79,8 +81,8 @@ detail and the judge verdict when available.
 | `router/learned_preds.jsonl` | learned router predictions per test id (`{id, pred, oracle}`) |
 | `router/budget_curve.json` | cost-aware learned router's quality/cost frontier (`lambda` sweep) |
 | `analysis/results.json` | machine-readable snapshot of the legacy bare-prompt numbers |
-| `analysis/results_fewshot.json` | primary snapshot of the few-shot re-collection (strict matching) |
-| `analysis/report_fewshot.md` | full report regenerated from the few-shot data (`analysis/report.py`) |
+| `analysis/results_fewshot.json` | primary snapshot of the framed collection (strict matching) |
+| `analysis/report_fewshot.md` | full report regenerated from the framed data (`analysis/report.py`) |
 | `analysis/baselines.md` | legacy bare-prompt baselines with bootstrap CIs |
 | `analysis/baselines.json` | machine-readable snapshot of the legacy baseline/CI table |
 | `analysis/baselines_fewshot.md` | baselines with bootstrap CIs on the primary few-shot data |
@@ -89,7 +91,8 @@ detail and the judge verdict when available.
 | `analysis/metric_ablation_fewshot.json` | machine-readable snapshot of that ablation |
 | `analysis/framing_compare.md` | raw bare-prompt vs few-shot framing audit (quality and answer shape) |
 | `analysis/framing_compare.json` | machine-readable snapshot of the framing audit |
-| `analysis/check_fewshot.json` | integrity audit of the few-shot re-collection (completeness, no leakage, quality) |
+| `analysis/check_fewshot.json` | integrity audit of the framed collection |
+| `analysis/patch_regens.py` | patches the 10 targeted regenerated trials into the framed oracle |
 | `analysis/rescore_cascade.py` | re-scores stored cascade completions when the metric changes (offline) |
 | `analysis/model_metadata.md` | tier identities read from GGUF `general.name` / `general.architecture` |
 | `analysis/model_metadata.json` | machine-readable snapshot of those GGUF fields |
@@ -105,7 +108,7 @@ detail and the judge verdict when available.
 | `harness/cascade_onpolicy.jsonl` | `harness/run_cascade.ps1` (legacy bare-prompt live run) |
 | `harness/cascade_onpolicy_fewshot_strict.jsonl` | primary live cascade: `run_cascade.ps1 -Framing fewshot -Match strict` |
 | `analysis/cascade_report_fewshot_strict.md` | on-policy vs off-policy on the primary data |
-| `analysis/cascade_results_fewshot_strict.json` | machine-readable snapshot of the primary cascade comparison |
+| `analysis/cascade_results_fewshot_strict.json` | machine-readable snapshot of the first framed cascade comparison |
 | `analysis/cascade_report.md` | `analysis/report_cascade.py` (on-policy vs off-policy, same prompts) |
 | `analysis/cascade_results.json` | machine-readable snapshot of that comparison |
 

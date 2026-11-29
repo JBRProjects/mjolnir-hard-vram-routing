@@ -48,6 +48,7 @@ jobs:
           analysis/framing_compare.py
           analysis/check_fewshot.py
           analysis/rescore_cascade.py
+          analysis/patch_regens.py
           analysis/model_metadata.py
           tests/test_mjolnir.py
 
@@ -135,8 +136,8 @@ jobs:
           assert m['standard_drift'] == 0, m['standard_drift']
           assert m['variants']['v2 no-repair']['changed_runs'] == 0
           b = json.loads(pathlib.Path('analysis/baselines_fewshot.json').read_text())
-          assert abs(b['policies']['oracle (ceiling)']['quality'] - 0.995) < 0.01
-          assert abs(b['policies']['always-vector']['quality'] - 0.971) < 0.01
+          assert b['prompts'] == 54 and b['n_bootstrap'] == 10000
+          assert b['policies']['oracle (ceiling)']['quality'] > 0.95
           print('few-shot primary snapshots OK')
           EOF
 

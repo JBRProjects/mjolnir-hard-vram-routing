@@ -157,7 +157,7 @@ def main():
                     help="run tiers even when /health says down (default: skip unhealthy tiers)")
     ap.add_argument("--mock", action="store_true", default=False,
                     help="dry-run: synthesize deterministic tier outputs instead of hitting servers")
-    ap.add_argument("--framing", choices=["fewshot", "raw"], default="fewshot",
+    ap.add_argument("--framing", choices=["fewshot2", "fewshot", "raw"], default="fewshot",
                     help="fewshot (default) wraps each task prompt in a two-example "
                          "answer frame and sends stop tokens; raw reproduces the "
                          "cycle-2 bare-prompt collection")

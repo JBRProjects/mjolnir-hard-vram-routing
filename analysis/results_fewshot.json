@@ -2,7 +2,7 @@
  "ablation": [
   {
    "agreement": 0.8888888888888888,
-   "capture": -54.83870967741911,
+   "capture": -71.42857142857088,
    "cost_ms": 16524.394950002144,
    "n_features": 2,
    "quality": 0.8966049382716049,
@@ -10,7 +10,7 @@
   },
   {
    "agreement": 0.8888888888888888,
-   "capture": -54.83870967741911,
+   "capture": -71.42857142857088,
    "cost_ms": 16524.394950002144,
    "n_features": 3,
    "quality": 0.8966049382716049,
@@ -18,7 +18,7 @@
   },
   {
    "agreement": 0.8888888888888888,
-   "capture": -54.83870967741911,
+   "capture": -71.42857142857088,
    "cost_ms": 16524.394950002144,
    "n_features": 2,
    "quality": 0.8966049382716049,
@@ -26,7 +26,7 @@
   },
   {
    "agreement": 0.8703703703703703,
-   "capture": -54.83870967741911,
+   "capture": -71.42857142857088,
    "cost_ms": 16927.85144259418,
    "n_features": 7,
    "quality": 0.8966049382716049,
@@ -45,22 +45,22 @@
    "quality": 0.970679
   },
   {
-   "cost_ms": 30156.15,
+   "cost_ms": 17973.619,
    "lambda": 0.05,
-   "mix": {
-    "turbo": 44,
-    "ultra": 0,
-    "vector": 10
-   },
-   "quality": 0.896605
-  },
-  {
-   "cost_ms": 17475.124,
-   "lambda": 0.1,
    "mix": {
     "turbo": 51,
     "ultra": 0,
     "vector": 3
+   },
+   "quality": 0.896605
+  },
+  {
+   "cost_ms": 16524.395,
+   "lambda": 0.1,
+   "mix": {
+    "turbo": 54,
+    "ultra": 0,
+    "vector": 0
    },
    "quality": 0.896605
   },
@@ -112,7 +112,7 @@
  },
  "per_task_quality": {
   "code_gen": {
-   "turbo": 0.9125,
+   "turbo": 0.925,
    "ultra": 0.923611,
    "vector": 0.973611
   },
@@ -123,7 +123,7 @@
   },
   "reasoning": {
    "turbo": 0.916667,
-   "ultra": 0.8,
+   "ultra": 0.933333,
    "vector": 0.966667
   }
  },
@@ -155,7 +155,7 @@
   },
   "learned (cost-aware, budgeted)": {
    "capture_pct": -128.571,
-   "cost_ms": 30156.15,
+   "cost_ms": 17973.619,
    "quality": 0.896605
   },
   "oracle": {
@@ -173,19 +173,19 @@
  "test_prompts": 54,
  "tiers": {
   "turbo": {
-   "avg_latency_s": 16.671,
-   "avg_tok_per_s": 1.5431,
+   "avg_latency_s": 16.708,
+   "avg_tok_per_s": 1.5415,
    "errors": 0,
    "median_latency_s": 16.292,
-   "p90_latency_s": 26.678,
+   "p90_latency_s": 26.714,
    "runs": 180
   },
   "ultra": {
-   "avg_latency_s": 31.596,
-   "avg_tok_per_s": 1.1333,
+   "avg_latency_s": 30.775,
+   "avg_tok_per_s": 1.0338,
    "errors": 0,
    "median_latency_s": 32.355,
-   "p90_latency_s": 51.623,
+   "p90_latency_s": 49.317,
    "runs": 180
   },
   "vector": {

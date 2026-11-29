@@ -260,7 +260,8 @@ def test_prompt_format():
     print("prompt framing")
     from harness.prompt_format import (format_prompt, COMMON_STOP,
                                        EXAMPLE_QUESTIONS, FACTUAL_TMPL,
-                                       REASON_TMPL, CODE_TMPL)
+                                       REASON_TMPL, CODE_TMPL,
+                                       REASON_TMPL_V2, CODE_TMPL_V2)
     q = "Which language did Guido van Rossum create?"
     text, stop = format_prompt({"task": "factual_qa", "prompt": q})
     check("factual keeps the question", q in text)
@@ -281,10 +282,21 @@ def test_prompt_format():
     check("raw framing is the bare prompt", raw == q and raw_stop == [])
     check("common stop list is not mutated", "```" not in COMMON_STOP)
 
+    v2, v2_stop = format_prompt({"task": "reasoning", "prompt": q}, framing="fewshot2")
+    check("fewshot2 forbids think blocks", "<think>" in v2 and "Never write <think>" in v2)
+    check("fewshot2 has two worked examples", v2.count("Problem:") == 3)
+    check("fewshot2 stops at next problem", "\nProblem:" in v2_stop)
+    check("fewshot2 stops at bold question", "**Question:" in v2_stop)
+    v2c, v2c_stop = format_prompt({"task": "code_gen", "prompt": "Return {a: 1}."},
+                                  framing="fewshot2")
+    check("fewshot2 code keeps braces", "Return {a: 1}." in v2c)
+    check("fewshot2 code stops at fence", "```" in v2c_stop)
+
     brace = format_prompt({"task": "code_gen", "prompt": "Return {a: 1}."})[0]
     check("braces in prompts survive", "Return {a: 1}." in brace)
 
-    all_tmpl = FACTUAL_TMPL + REASON_TMPL + CODE_TMPL
+    all_tmpl = (FACTUAL_TMPL + REASON_TMPL + CODE_TMPL +
+                REASON_TMPL_V2 + CODE_TMPL_V2)
     check("example list matches templates",
           all(eq in all_tmpl for eq in EXAMPLE_QUESTIONS))
     prompts = [r["prompt"] for r in
