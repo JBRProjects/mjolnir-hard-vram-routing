@@ -1,19 +1,19 @@
 ## On-policy vs off-policy cascade (live mode)
 
 Prompts: 54 (matched ids in both files).
-Random-routing floor Q=0.718, oracle ceiling Q=0.927 (recomputed from the off-policy scores on these ids).
+Random-routing floor Q=0.755, oracle ceiling Q=0.965 (recomputed from the off-policy scores on these ids).
 
 ### Policy comparison
 
 | policy | avg cost (ms) | avg gen (ms) | avg switch (ms) | avg reset (ms) | quality | oracle-gap captured (%) |
 |---|---|---|---|---|---|---|
-| off-policy cascade (gen only) | 34985.9 | 34985.9 | 0.0 | 0.0 | 0.890 | 82.4% |
-| off-policy cascade (+ measured switch) | 38329.6 | 34985.9 | 3343.7 | 0.0 | 0.890 | 82.4% |
-| off-policy (normalized to today's hardware, gen only) | 20416.3 | 20416.3 | 0.0 | 0.0 | 0.890 | 82.4% |
-| off-policy (normalized to today's hardware, + switch) | 21880.8 | 20416.3 | 1464.5 | 0.0 | 0.890 | 82.4% |
-| on-policy cascade (gen only) | 20006.4 | 20006.4 | 0.0 | 0.0 | 0.890 | 82.4% |
-| on-policy cascade (+ measured switch) | 21470.9 | 20006.4 | 1464.5 | 0.0 | 0.890 | 82.4% |
-| on-policy cascade (+ reset to turbo) | 21997.5 | 20006.4 | 1464.5 | 526.6 | 0.890 | 82.4% |
+| off-policy cascade (gen only) | 34985.9 | 34985.9 | 0.0 | 0.0 | 0.909 | 73.5% |
+| off-policy cascade (+ measured switch) | 38329.6 | 34985.9 | 3343.7 | 0.0 | 0.909 | 73.5% |
+| off-policy (normalized to today's hardware, gen only) | 20416.3 | 20416.3 | 0.0 | 0.0 | 0.909 | 73.5% |
+| off-policy (normalized to today's hardware, + switch) | 21880.8 | 20416.3 | 1464.5 | 0.0 | 0.909 | 73.5% |
+| on-policy cascade (gen only) | 20006.4 | 20006.4 | 0.0 | 0.0 | 0.909 | 73.5% |
+| on-policy cascade (+ measured switch) | 21470.9 | 20006.4 | 1464.5 | 0.0 | 0.909 | 73.5% |
+| on-policy cascade (+ reset to turbo) | 21997.5 | 20006.4 | 1464.5 | 526.6 | 0.909 | 73.5% |
 
 Recorded load/eviction cost (ms, measured 2026-11-11T22:13:26.8379896-05:00): turbo=3880, vector=11260, ultra=11310.
 
@@ -40,5 +40,5 @@ The cycle-2 oracle and switch costs were measured on a different day: on this ru
 | task | n | off-policy cost (ms) | off-policy Q | on-policy cost (ms) | on-policy Q | escalated |
 |---|---|---|---|---|---|---|
 | code_gen | 18 | 72596.0 | 0.949 | 39002.2 | 0.949 | 8/18 |
-| factual_qa | 18 | 18260.1 | 0.833 | 11307.8 | 0.833 | 0/18 |
+| factual_qa | 18 | 18260.1 | 0.889 | 11307.8 | 0.889 | 0/18 |
 | reasoning | 18 | 24132.7 | 0.889 | 14102.8 | 0.889 | 0/18 |

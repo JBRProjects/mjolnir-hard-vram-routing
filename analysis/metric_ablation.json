@@ -13,9 +13,9 @@
      "vector": 0.143333
     },
     "factual_qa": {
-     "turbo": 0.916667,
-     "ultra": 0.916667,
-     "vector": 0.733333
+     "turbo": 0.95,
+     "ultra": 0.933333,
+     "vector": 0.816667
     },
     "reasoning": {
      "turbo": 0.783333,
@@ -24,9 +24,9 @@
     }
    },
    "tier": {
-    "turbo": 0.786389,
-    "ultra": 0.900463,
-    "vector": 0.475556
+    "turbo": 0.7975,
+    "ultra": 0.906019,
+    "vector": 0.503333
    }
   },
   "v2 no-repair": {
@@ -46,9 +46,9 @@
      "vector": 0.05
     },
     "factual_qa": {
-     "turbo": 0.916667,
-     "ultra": 0.916667,
-     "vector": 0.733333
+     "turbo": 0.95,
+     "ultra": 0.933333,
+     "vector": 0.816667
     },
     "reasoning": {
      "turbo": 0.783333,
@@ -57,22 +57,22 @@
     }
    },
    "tier": {
-    "turbo": 0.762778,
-    "ultra": 0.883796,
-    "vector": 0.444444
+    "turbo": 0.773889,
+    "ultra": 0.889352,
+    "vector": 0.472222
    }
   },
   "v2 strict": {
    "changed_by_task": {
-    "factual_qa": 105,
+    "factual_qa": 110,
     "reasoning": 37
    },
    "changed_by_tier": {
-    "turbo": 35,
-    "ultra": 63,
-    "vector": 44
+    "turbo": 37,
+    "ultra": 64,
+    "vector": 46
    },
-   "changed_runs": 142,
+   "changed_runs": 147,
    "task": {
     "code_gen": {
      "turbo": 0.659167,
@@ -82,7 +82,7 @@
     "factual_qa": {
      "turbo": 0.383333,
      "ultra": 0.133333,
-     "vector": 0.3
+     "vector": 0.35
     },
     "reasoning": {
      "turbo": 0.733333,
@@ -93,21 +93,21 @@
    "tier": {
     "turbo": 0.591944,
     "ultra": 0.550463,
-    "vector": 0.231111
+    "vector": 0.247778
    }
   },
   "v2 strict + no-repair": {
    "changed_by_task": {
     "code_gen": 15,
-    "factual_qa": 105,
+    "factual_qa": 110,
     "reasoning": 37
    },
    "changed_by_tier": {
-    "turbo": 40,
-    "ultra": 67,
-    "vector": 50
+    "turbo": 42,
+    "ultra": 68,
+    "vector": 52
    },
-   "changed_runs": 157,
+   "changed_runs": 162,
    "task": {
     "code_gen": {
      "turbo": 0.588333,
@@ -117,7 +117,7 @@
     "factual_qa": {
      "turbo": 0.383333,
      "ultra": 0.133333,
-     "vector": 0.3
+     "vector": 0.35
     },
     "reasoning": {
      "turbo": 0.733333,
@@ -128,7 +128,7 @@
    "tier": {
     "turbo": 0.568333,
     "ultra": 0.533796,
-    "vector": 0.2
+    "vector": 0.216667
    }
   }
  }

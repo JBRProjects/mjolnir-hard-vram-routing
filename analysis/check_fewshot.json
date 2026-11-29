@@ -7,9 +7,9 @@
    "vector": 0.973611
   },
   "factual_qa": {
-   "turbo": 0.866667,
-   "ultra": 0.883333,
-   "vector": 0.883333
+   "turbo": 0.95,
+   "ultra": 0.983333,
+   "vector": 0.983333
   },
   "reasoning": {
    "turbo": 0.916667,
@@ -24,17 +24,17 @@
    "mean_chars": 73.7,
    "mean_latency_ms": 16670.9,
    "multichoice_pct": 0.0,
-   "standard": 0.898611,
-   "strict": 0.898611
+   "standard": 0.926389,
+   "strict": 0.926389
   },
   "ultra": {
    "continuation_pct": 0.0,
-   "leniency_dependent_runs": 3,
+   "leniency_dependent_runs": 2,
    "mean_chars": 125.3,
    "mean_latency_ms": 31596.2,
    "multichoice_pct": 0.0,
-   "standard": 0.880093,
-   "strict": 0.863426
+   "standard": 0.913426,
+   "strict": 0.902315
   },
   "vector": {
    "continuation_pct": 0.0,
@@ -42,8 +42,8 @@
    "mean_chars": 107.6,
    "mean_latency_ms": 37098.6,
    "multichoice_pct": 0.0,
-   "standard": 0.941204,
-   "strict": 0.941204
+   "standard": 0.974537,
+   "strict": 0.974537
   }
  },
  "tiers": [

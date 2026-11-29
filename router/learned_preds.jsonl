@@ -43,7 +43,7 @@
 {"id": "v2_150_code_gen", "pred": "turbo", "oracle": "turbo"}
 {"id": "v2_151_code_gen", "pred": "turbo", "oracle": "ultra"}
 {"id": "v2_156_factual_qa", "pred": "turbo", "oracle": "turbo"}
-{"id": "v2_162_factual_qa", "pred": "turbo", "oracle": "turbo"}
+{"id": "v2_162_factual_qa", "pred": "turbo", "oracle": "vector"}
 {"id": "v2_168_code_gen", "pred": "turbo", "oracle": "turbo"}
 {"id": "v2_170_code_gen", "pred": "turbo", "oracle": "turbo"}
 {"id": "v2_171_code_gen", "pred": "turbo", "oracle": "turbo"}

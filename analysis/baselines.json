@@ -1,113 +1,113 @@
 {
- "ceiling": 0.927469,
- "floor": 0.717593,
+ "ceiling": 0.964506,
+ "floor": 0.75463,
  "n_bootstrap": 10000,
  "paired_cascade_minus_ultra": {
   "ci": [
-   -0.055556,
-   0.092593
+   -0.074074,
+   0.111111
   ],
   "mean": 0.018519
  },
  "policies": {
   "always-turbo": {
-   "capture_pct": 26.471,
+   "capture_pct": 17.647,
    "ci": [
-    0.662037,
-    0.87963
+    0.680556,
+    0.888889
    ],
    "cost_ms": 20756.973,
-   "quality": 0.773148
+   "quality": 0.791667
   },
   "always-ultra": {
-   "capture_pct": 73.529,
+   "capture_pct": 64.706,
    "ci": [
-    0.779321,
-    0.953704
-   ],
-   "cost_ms": 50361.614,
-   "quality": 0.871914
-  },
-  "always-vector": {
-   "capture_pct": -147.794,
-   "ci": [
-    0.277778,
-    0.537037
-   ],
-   "cost_ms": 51597.484,
-   "quality": 0.407407
-  },
-  "learned cost-aware (+ switches)": {
-   "capture_pct": 82.353,
-   "ci": [
-    0.804012,
+    0.805556,
     0.962963
    ],
-   "cost_ms": 33721.368,
+   "cost_ms": 50361.614,
    "quality": 0.890432
+  },
+  "always-vector": {
+   "capture_pct": -138.971,
+   "ci": [
+    0.333333,
+    0.592593
+   ],
+   "cost_ms": 51597.484,
+   "quality": 0.462963
+  },
+  "learned cost-aware (+ switches)": {
+   "capture_pct": 73.529,
+   "ci": [
+    0.830247,
+    0.976852
+   ],
+   "cost_ms": 33721.368,
+   "quality": 0.908951
   },
   "oracle (+ switches)": {
    "capture_pct": 100.0,
    "ci": [
-    0.858025,
-    0.981481
+    0.915123,
+    1.0
    ],
-   "cost_ms": 27987.703,
-   "quality": 0.927469
+   "cost_ms": 28638.235,
+   "quality": 0.964506
   },
   "oracle (ceiling)": {
    "capture_pct": 100.0,
    "ci": [
-    0.853395,
-    0.983025
+    0.91358,
+    1.0
    ],
-   "cost_ms": 25737.333,
-   "quality": 0.927469
+   "cost_ms": 26107.494,
+   "quality": 0.964506
   },
   "random (floor)": {
    "capture_pct": 0.0,
    "ci": [
-    0.592593,
-    0.833333
+    0.638889,
+    0.865741
    ],
    "cost_ms": 42016.866,
-   "quality": 0.717593
+   "quality": 0.75463
   },
   "static task rule (+ switches)": {
-   "capture_pct": 73.529,
+   "capture_pct": 64.706,
    "ci": [
-    0.780864,
-    0.950617
-   ],
-   "cost_ms": 44479.729,
-   "quality": 0.871914
-  },
-  "static task rule (metadata)": {
-   "capture_pct": 73.529,
-   "ci": [
-    0.779321,
-    0.950617
-   ],
-   "cost_ms": 41176.025,
-   "quality": 0.871914
-  },
-  "static task rule (prompt-derived)": {
-   "capture_pct": 73.529,
-   "ci": [
-    0.779321,
-    0.950617
-   ],
-   "cost_ms": 41176.025,
-   "quality": 0.871914
-  },
-  "verified cascade (+ recorded switch)": {
-   "capture_pct": 82.353,
-   "ci": [
-    0.807099,
+    0.804012,
     0.962963
    ],
-   "cost_ms": 38329.614,
+   "cost_ms": 44479.729,
    "quality": 0.890432
+  },
+  "static task rule (metadata)": {
+   "capture_pct": 64.706,
+   "ci": [
+    0.804012,
+    0.962963
+   ],
+   "cost_ms": 41176.025,
+   "quality": 0.890432
+  },
+  "static task rule (prompt-derived)": {
+   "capture_pct": 64.706,
+   "ci": [
+    0.802469,
+    0.962963
+   ],
+   "cost_ms": 41176.025,
+   "quality": 0.890432
+  },
+  "verified cascade (+ recorded switch)": {
+   "capture_pct": 73.529,
+   "ci": [
+    0.830247,
+    0.976852
+   ],
+   "cost_ms": 38329.614,
+   "quality": 0.908951
   }
  },
  "prompts": 54,

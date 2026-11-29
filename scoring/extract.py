@@ -36,6 +36,8 @@ import re
 # so that python dict keys / variables named q are not mistaken for a turn.
 _TURN_MARKERS_CI = [
     r"Human\s*:", r"User\s*:", r"Assistant\s*:", r"System\s*:", r"Prompt\s*:",
+    r"\*\*\s*Question\s*:", r"\*\*\s*Q\s*:", r"\*\*\s*Problem\s*:",
+    r"(?:^|\n)\s*Question\s*:", r"(?:^|\n)\s*Problem\s*:",
     r"###\s*(?:Instruction|Question|Response|Human|User)",
     r"<\|im_end\|>", r"<\|im_start\|>", r"<\|endoftext\|>", r"</s>",
 ]
@@ -222,6 +224,19 @@ def _first_clause(s: str) -> str:
 _ARTICLES = re.compile(r"\b(the|a|an)\b")
 _NUM_COMMA = re.compile(r"(?<=\d),(?=\d\d\d\b)")
 
+# QA gold answers are often digits while the model answers in words ("Six"
+# for "6"). Counting those as wrong measures surface form, not correctness.
+_WORD_NUMBERS = {
+    "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4",
+    "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9",
+    "ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13",
+    "fourteen": "14", "fifteen": "15", "sixteen": "16",
+    "seventeen": "17", "eighteen": "18", "nineteen": "19",
+    "twenty": "20", "thirty": "30", "forty": "40", "fifty": "50",
+    "sixty": "60", "seventy": "70", "eighty": "80", "ninety": "90",
+    "hundred": "100", "thousand": "1000",
+}
+
 
 def normalize_answer(s: str) -> str:
     """Casefold, strip markdown/punctuation/articles, canonicalise numbers."""
@@ -250,6 +265,7 @@ def numeric_tokens(s: str):
     out = []
     for t in _tokens(s):
         t = t.replace(",", "")
+        t = _WORD_NUMBERS.get(t, t)
         if "/" in t:
             try:
                 a, b = t.split("/", 1)

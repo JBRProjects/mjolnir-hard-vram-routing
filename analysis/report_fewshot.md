@@ -16,15 +16,15 @@ Prompts: 180 (test split: 54)
 | task | turbo | vector | ultra |
 |---|---|---|---|
 | code_gen | 0.912 | 0.974 | 0.924 |
-| factual_qa | 0.867 | 0.883 | 0.867 |
+| factual_qa | 0.950 | 0.983 | 0.983 |
 | reasoning | 0.917 | 0.967 | 0.800 |
 
 ### Oracle tier distribution
 
 | tier | count | share |
 |---|---|---|
-| turbo | 168 | 0.933 |
-| vector | 9 | 0.050 |
+| turbo | 167 | 0.928 |
+| vector | 10 | 0.056 |
 | ultra | 3 | 0.017 |
 
 ### Oracle tier distribution per task
@@ -32,7 +32,7 @@ Prompts: 180 (test split: 54)
 | task | turbo | vector | ultra |
 |---|---|---|---|
 | code_gen | 53 (0.88) | 4 (0.07) | 3 (0.05) |
-| factual_qa | 59 (0.98) | 1 (0.02) | 0 (0.00) |
+| factual_qa | 58 (0.97) | 2 (0.03) | 0 (0.00) |
 | reasoning | 56 (0.93) | 4 (0.07) | 0 (0.00) |
 
 Measured tier load/eviction cost (ms): turbo=3880, vector=11260, ultra=11310
@@ -45,32 +45,32 @@ Cost-aware learned router: lambda=0.05 selected on the training split (budget 22
 
 | policy | avg cost (ms) | quality | oracle-gap captured (%) |
 |---|---|---|---|
-| random | 37814.5 | 0.878 | 0.0% |
-| heuristic | 40886.1 | 0.878 | 0.0% |
-| cascade (confidence gate) | 26981.9 | 0.860 | -42.9% |
-| cascade (verified gate) | 29390.9 | 0.847 | -71.4% |
-| learned | 16890.1 | 0.841 | -85.7% |
-| oracle | 18415.5 | 0.921 | 100.0% |
-| cascade (verified gate + tier switch) | 30226.8 | 0.847 | -71.4% |
-| learned (cost-aware, budgeted) | 31364.2 | 0.841 | -85.7% |
+| random | 37814.5 | 0.952 | 0.0% |
+| heuristic | 40886.1 | 0.934 | -42.9% |
+| cascade (confidence gate) | 26981.9 | 0.934 | -42.9% |
+| cascade (verified gate) | 29390.9 | 0.903 | -114.3% |
+| learned | 16890.1 | 0.897 | -128.6% |
+| oracle | 18575.2 | 0.995 | 100.0% |
+| cascade (verified gate + tier switch) | 30226.8 | 0.903 | -114.3% |
+| learned (cost-aware, budgeted) | 30156.2 | 0.897 | -128.6% |
 
 ### Cost-aware learned router: quality/cost frontier (sklearn-logreg (n=378))
 
 | cost penalty lambda | avg cost (ms) | quality | tier mix |
 |---|---|---|---|
-| 0.00 | 42805.7 | 0.897 | turbo:0, vector:54, ultra:0 |
-| 0.05 | 31364.2 | 0.841 | turbo:41, vector:13, ultra:0 |
-| 0.10 | 17071.7 | 0.841 | turbo:52, vector:2, ultra:0 |
-| 0.20 | 16524.4 | 0.841 | turbo:54, vector:0, ultra:0 |
-| 0.40 | 16524.4 | 0.841 | turbo:54, vector:0, ultra:0 |
-| 0.80 | 16524.4 | 0.841 | turbo:54, vector:0, ultra:0 |
-| 1.60 | 16524.4 | 0.841 | turbo:54, vector:0, ultra:0 |
+| 0.00 | 42805.7 | 0.971 | turbo:0, vector:54, ultra:0 |
+| 0.05 | 30156.2 | 0.897 | turbo:44, vector:10, ultra:0 |
+| 0.10 | 17475.1 | 0.897 | turbo:51, vector:3, ultra:0 |
+| 0.20 | 16524.4 | 0.897 | turbo:54, vector:0, ultra:0 |
+| 0.40 | 16524.4 | 0.897 | turbo:54, vector:0, ultra:0 |
+| 0.80 | 16524.4 | 0.897 | turbo:54, vector:0, ultra:0 |
+| 1.60 | 16524.4 | 0.897 | turbo:54, vector:0, ultra:0 |
 
 ### Router feature ablation (held-out split)
 
 | feature subset | agreement | avg cost (ms) | quality | capture (%) |
 |---|---|---|---|---|
-| length only | 0.907 | 16524.4 | 0.841 | -39.3% |
-| task keywords only | 0.907 | 16524.4 | 0.841 | -39.3% |
-| surface ratios only | 0.907 | 16524.4 | 0.841 | -39.3% |
-| all features | 0.889 | 16927.9 | 0.841 | -39.3% |
+| length only | 0.889 | 16524.4 | 0.897 | -54.8% |
+| task keywords only | 0.889 | 16524.4 | 0.897 | -54.8% |
+| surface ratios only | 0.889 | 16524.4 | 0.897 | -54.8% |
+| all features | 0.870 | 16927.9 | 0.897 | -54.8% |

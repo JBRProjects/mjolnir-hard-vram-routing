@@ -47,6 +47,7 @@ jobs:
           analysis/metric_ablation.py
           analysis/framing_compare.py
           analysis/check_fewshot.py
+          analysis/rescore_cascade.py
           analysis/model_metadata.py
           tests/test_mjolnir.py
 
@@ -61,8 +62,8 @@ jobs:
           snap = json.loads(pathlib.Path('analysis/results.json').read_text())
           assert snap['prompts'] == 180, snap['prompts']
           assert snap['test_prompts'] == 54, snap['test_prompts']
-          assert abs(snap['policies']['oracle']['quality'] - 0.927) < 0.01, snap['policies']['oracle']
-          assert abs(snap['policies']['cascade (verified gate)']['quality'] - 0.890) < 0.01, snap['policies']
+          assert abs(snap['policies']['oracle']['quality'] - 0.965) < 0.01, snap['policies']['oracle']
+          assert abs(snap['policies']['cascade (verified gate)']['quality'] - 0.909) < 0.01, snap['policies']
           print("committed results snapshot OK")
           EOF
 
@@ -74,9 +75,9 @@ jobs:
           snap = json.loads(pathlib.Path('analysis/baselines.json').read_text())
           assert snap['prompts'] == 54 and snap['n_bootstrap'] == 10000, snap
           p = snap['policies']
-          assert abs(p['always-ultra']['quality'] - 0.872) < 0.01, p['always-ultra']
-          assert abs(p['verified cascade (+ recorded switch)']['quality'] - 0.890) < 0.01
-          assert abs(p['static task rule (prompt-derived)']['quality'] - 0.872) < 0.01
+          assert abs(p['always-ultra']['quality'] - 0.890) < 0.01, p['always-ultra']
+          assert abs(p['verified cascade (+ recorded switch)']['quality'] - 0.909) < 0.01
+          assert abs(p['static task rule (prompt-derived)']['quality'] - 0.890) < 0.01
           assert len(p['always-ultra']['ci']) == 2 and p['always-ultra']['ci'][0] < p['always-ultra']['ci'][1]
           lo, hi = snap['paired_cascade_minus_ultra']['ci']
           assert lo < 0 < hi, snap['paired_cascade_minus_ultra']
@@ -134,8 +135,8 @@ jobs:
           assert m['standard_drift'] == 0, m['standard_drift']
           assert m['variants']['v2 no-repair']['changed_runs'] == 0
           b = json.loads(pathlib.Path('analysis/baselines_fewshot.json').read_text())
-          assert abs(b['policies']['oracle (ceiling)']['quality'] - 0.921) < 0.01
-          assert abs(b['policies']['always-vector']['quality'] - 0.897) < 0.01
+          assert abs(b['policies']['oracle (ceiling)']['quality'] - 0.995) < 0.01
+          assert abs(b['policies']['always-vector']['quality'] - 0.971) < 0.01
           print('few-shot primary snapshots OK')
           EOF
 

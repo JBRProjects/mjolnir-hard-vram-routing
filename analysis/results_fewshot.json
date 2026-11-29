@@ -1,35 +1,35 @@
 {
  "ablation": [
   {
-   "agreement": 0.9074074074074074,
-   "capture": -39.28571428571416,
+   "agreement": 0.8888888888888888,
+   "capture": -54.83870967741911,
    "cost_ms": 16524.394950002144,
    "n_features": 2,
-   "quality": 0.8410493827160493,
+   "quality": 0.8966049382716049,
    "subset": "length only"
   },
   {
-   "agreement": 0.9074074074074074,
-   "capture": -39.28571428571416,
+   "agreement": 0.8888888888888888,
+   "capture": -54.83870967741911,
    "cost_ms": 16524.394950002144,
    "n_features": 3,
-   "quality": 0.8410493827160493,
+   "quality": 0.8966049382716049,
    "subset": "task keywords only"
   },
   {
-   "agreement": 0.9074074074074074,
-   "capture": -39.28571428571416,
+   "agreement": 0.8888888888888888,
+   "capture": -54.83870967741911,
    "cost_ms": 16524.394950002144,
    "n_features": 2,
-   "quality": 0.8410493827160493,
+   "quality": 0.8966049382716049,
    "subset": "surface ratios only"
   },
   {
-   "agreement": 0.8888888888888888,
-   "capture": -39.28571428571416,
+   "agreement": 0.8703703703703703,
+   "capture": -54.83870967741911,
    "cost_ms": 16927.85144259418,
    "n_features": 7,
-   "quality": 0.8410493827160493,
+   "quality": 0.8966049382716049,
    "subset": "all features"
   }
  ],
@@ -42,27 +42,27 @@
     "ultra": 0,
     "vector": 54
    },
+   "quality": 0.970679
+  },
+  {
+   "cost_ms": 30156.15,
+   "lambda": 0.05,
+   "mix": {
+    "turbo": 44,
+    "ultra": 0,
+    "vector": 10
+   },
    "quality": 0.896605
   },
   {
-   "cost_ms": 31364.239,
-   "lambda": 0.05,
-   "mix": {
-    "turbo": 41,
-    "ultra": 0,
-    "vector": 13
-   },
-   "quality": 0.841049
-  },
-  {
-   "cost_ms": 17071.668,
+   "cost_ms": 17475.124,
    "lambda": 0.1,
    "mix": {
-    "turbo": 52,
+    "turbo": 51,
     "ultra": 0,
-    "vector": 2
+    "vector": 3
    },
-   "quality": 0.841049
+   "quality": 0.896605
   },
   {
    "cost_ms": 16524.395,
@@ -72,7 +72,7 @@
     "ultra": 0,
     "vector": 0
    },
-   "quality": 0.841049
+   "quality": 0.896605
   },
   {
    "cost_ms": 16524.395,
@@ -82,7 +82,7 @@
     "ultra": 0,
     "vector": 0
    },
-   "quality": 0.841049
+   "quality": 0.896605
   },
   {
    "cost_ms": 16524.395,
@@ -92,7 +92,7 @@
     "ultra": 0,
     "vector": 0
    },
-   "quality": 0.841049
+   "quality": 0.896605
   },
   {
    "cost_ms": 16524.395,
@@ -102,13 +102,13 @@
     "ultra": 0,
     "vector": 0
    },
-   "quality": 0.841049
+   "quality": 0.896605
   }
  ],
  "oracle_distribution": {
-  "turbo": 168,
+  "turbo": 167,
   "ultra": 3,
-  "vector": 9
+  "vector": 10
  },
  "per_task_quality": {
   "code_gen": {
@@ -117,9 +117,9 @@
    "vector": 0.973611
   },
   "factual_qa": {
-   "turbo": 0.866667,
-   "ultra": 0.866667,
-   "vector": 0.883333
+   "turbo": 0.95,
+   "ultra": 0.983333,
+   "vector": 0.983333
   },
   "reasoning": {
    "turbo": 0.916667,
@@ -131,42 +131,42 @@
   "cascade (confidence gate)": {
    "capture_pct": -42.857,
    "cost_ms": 26981.92,
-   "quality": 0.859568
+   "quality": 0.933642
   },
   "cascade (verified gate + tier switch)": {
-   "capture_pct": -71.429,
+   "capture_pct": -114.286,
    "cost_ms": 30226.813,
-   "quality": 0.847222
+   "quality": 0.902778
   },
   "cascade (verified gate)": {
-   "capture_pct": -71.429,
+   "capture_pct": -114.286,
    "cost_ms": 29390.887,
-   "quality": 0.847222
+   "quality": 0.902778
   },
   "heuristic": {
-   "capture_pct": 0.0,
+   "capture_pct": -42.857,
    "cost_ms": 40886.093,
-   "quality": 0.878086
+   "quality": 0.933642
   },
   "learned": {
-   "capture_pct": -85.714,
+   "capture_pct": -128.571,
    "cost_ms": 16890.149,
-   "quality": 0.841049
+   "quality": 0.896605
   },
   "learned (cost-aware, budgeted)": {
-   "capture_pct": -85.714,
-   "cost_ms": 31364.239,
-   "quality": 0.841049
+   "capture_pct": -128.571,
+   "cost_ms": 30156.15,
+   "quality": 0.896605
   },
   "oracle": {
    "capture_pct": 100.0,
-   "cost_ms": 18415.52,
-   "quality": 0.921296
+   "cost_ms": 18575.222,
+   "quality": 0.99537
   },
   "random": {
    "capture_pct": 0.0,
    "cost_ms": 37814.549,
-   "quality": 0.878086
+   "quality": 0.95216
   }
  },
  "prompts": 180,
