@@ -32,8 +32,8 @@ turn-end stop tokens cut outputs from ~400–500 to 74–125 characters and chan
 strict quality from 0.592 / 0.248 / 0.550 to 0.931 / 0.975 / 0.947 for
 turbo / vector / ultra. A fourth repair fixed two metric bugs — number words
 ("Six" for gold "6") and markdown-bold invented questions were not handled —
-and ten trials that failed from `<think>`-first or truncated output were
-regenerated with a stricter frame and patched in place. The final result is that on
+and eleven trials that failed from `<think>`-first or truncated output were
+regenerated with a stricter frame; nine were patched in place. The final result is that on
 the held-out 54 prompts the random floor is 0.952 against an oracle ceiling of
 0.995, always-vector is the best single tier at 0.971, and the verified
 cascade captures **−114.3%** of the oracle gap. Once the models are allowed to
@@ -256,9 +256,9 @@ no worked example present in the eval set. We also corrected two metric bugs
 after auditing every wrong answer: `numeric_tokens` now maps number words to
 digits ("Six" → 6) and `trim_continuation` cuts markdown-bold invented questions
 (`**Question:`). On the framed data `repair_code` changes **zero** runs and
-strict matching changes only 1/540. Ten trials that failed from `<think>`-first
-or truncated output were regenerated with the stricter `fewshot2` frame and
-patched into the oracle by `analysis/patch_regens.py`; the two remaining ultra
+strict matching changes only 1/540. Eleven trials that failed from `<think>`-first
+or truncated output were regenerated with the stricter `fewshot2` frame; nine
+were patched into the oracle by `analysis/patch_regens.py`. The two remaining ultra
 code truncations were left unchanged. The prompt, not the scorer, remains the
 sensitive part of the pipeline.
 

@@ -32,7 +32,7 @@ to 74–125 characters of actual answer, and the lenient fallbacks stop matterin
 `scoring/extract.py` was also corrected: number words now normalize to digits
 ("Six" matches gold "6") and markdown-bold invented questions (`**Question:`)
 are trimmed like other continuation markers. Both fixes are metric-wide and
-applied uniformly to the raw and framed collections. Nine ultra trials and one
+applied uniformly to the raw and framed collections. Eight ultra trials and one
 turbo trial that had failed from `<think>`-first or truncated output were then
 regenerated with the stricter `fewshot2` frame and patched into the framed
 oracle by `analysis/patch_regens.py`; each patched tier entry carries

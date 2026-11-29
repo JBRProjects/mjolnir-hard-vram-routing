@@ -269,10 +269,10 @@ worked example in the eval set. On the framed data \texttt{repair\_code}
 changes \textbf{zero} runs and strict matching changes only 1/540. We also
 audited every wrong answer and fixed two metric bugs: \texttt{numeric\_tokens}
 maps number words to digits ("Six" $\to$ 6) and \texttt{trim\_continuation}
-cuts markdown-bold invented questions. Ten trials that failed from
+cuts markdown-bold invented questions. Eleven trials that failed from
 \texttt{<think>}-first or truncated output were regenerated with the stricter
-\texttt{fewshot2} frame and patched into the oracle by
-\texttt{analysis/patch\_regens.py}; the two remaining ultra code truncations
+\texttt{fewshot2} frame; nine were patched into the oracle by
+\texttt{analysis/patch\_regens.py}. The two remaining ultra code truncations
 were left unchanged. The prompt, not the scorer, remains the sensitive part of
 the pipeline.
 

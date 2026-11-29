@@ -79,8 +79,8 @@ The cycle-1 metric is still available for comparison: `--metric legacy`.
 ## Repro
 
 Primary collection (few-shot framing + strict matching; the legacy bare-prompt
-cycle-2 data is kept for comparison). Ten trials that truncated or misformatted
-were regenerated with the stricter `fewshot2` frame and patched in place by
+cycle-2 data is kept for comparison). Eleven trials that truncated or misformatted
+were regenerated with the stricter `fewshot2` frame; nine that improved were patched by
 `analysis/patch_regens.py`; each patched tier entry carries `"regen": "fewshot2"`.
 
 ```bash
