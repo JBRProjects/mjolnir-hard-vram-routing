@@ -9,23 +9,23 @@
    "task": {
     "code_gen": {
      "turbo": 0.925,
-     "ultra": 0.923611,
+     "ultra": 0.979167,
      "vector": 0.973611
     },
     "factual_qa": {
      "turbo": 0.95,
-     "ultra": 0.983333,
+     "ultra": 1.0,
      "vector": 0.983333
     },
     "reasoning": {
      "turbo": 0.916667,
-     "ultra": 0.95,
+     "ultra": 0.966667,
      "vector": 0.966667
     }
    },
    "tier": {
     "turbo": 0.930556,
-    "ultra": 0.952315,
+    "ultra": 0.981944,
     "vector": 0.974537
    }
   },
@@ -36,85 +36,77 @@
    "task": {
     "code_gen": {
      "turbo": 0.925,
-     "ultra": 0.923611,
+     "ultra": 0.979167,
      "vector": 0.973611
     },
     "factual_qa": {
      "turbo": 0.95,
-     "ultra": 0.983333,
+     "ultra": 1.0,
      "vector": 0.983333
     },
     "reasoning": {
      "turbo": 0.916667,
-     "ultra": 0.95,
+     "ultra": 0.966667,
      "vector": 0.966667
     }
    },
    "tier": {
     "turbo": 0.930556,
-    "ultra": 0.952315,
+    "ultra": 0.981944,
     "vector": 0.974537
    }
   },
   "v2 strict": {
-   "changed_by_task": {
-    "reasoning": 1
-   },
-   "changed_by_tier": {
-    "ultra": 1
-   },
-   "changed_runs": 1,
+   "changed_by_task": {},
+   "changed_by_tier": {},
+   "changed_runs": 0,
    "task": {
     "code_gen": {
      "turbo": 0.925,
-     "ultra": 0.923611,
+     "ultra": 0.979167,
      "vector": 0.973611
     },
     "factual_qa": {
      "turbo": 0.95,
-     "ultra": 0.983333,
+     "ultra": 1.0,
      "vector": 0.983333
     },
     "reasoning": {
      "turbo": 0.916667,
-     "ultra": 0.933333,
+     "ultra": 0.966667,
      "vector": 0.966667
     }
    },
    "tier": {
     "turbo": 0.930556,
-    "ultra": 0.946759,
+    "ultra": 0.981944,
     "vector": 0.974537
    }
   },
   "v2 strict + no-repair": {
-   "changed_by_task": {
-    "reasoning": 1
-   },
-   "changed_by_tier": {
-    "ultra": 1
-   },
-   "changed_runs": 1,
+   "changed_by_task": {},
+   "changed_by_tier": {},
+   "changed_runs": 0,
    "task": {
     "code_gen": {
      "turbo": 0.925,
-     "ultra": 0.923611,
+     "ultra": 0.979167,
      "vector": 0.973611
     },
     "factual_qa": {
      "turbo": 0.95,
-     "ultra": 0.983333,
+     "ultra": 1.0,
      "vector": 0.983333
     },
     "reasoning": {
      "turbo": 0.916667,
-     "ultra": 0.933333,
+     "ultra": 0.966667,
      "vector": 0.966667
     }
    },
    "tier": {
     "turbo": 0.930556,
-    "ultra": 0.946759,
+    "ultra": 0.981944,
     "vector": 0.974537
    }
   }

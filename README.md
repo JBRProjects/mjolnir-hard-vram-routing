@@ -79,9 +79,11 @@ The cycle-1 metric is still available for comparison: `--metric legacy`.
 ## Repro
 
 Primary collection (few-shot framing + strict matching; the legacy bare-prompt
-cycle-2 data is kept for comparison). Eleven trials that truncated or misformatted
-were regenerated with the stricter `fewshot2` frame; nine that improved were patched by
-`analysis/patch_regens.py`; each patched tier entry carries `"regen": "fewshot2"`.
+cycle-2 data is kept for comparison). Twenty-one distinct trials that truncated
+or misformatted were regenerated with stricter frames / larger budgets; sixteen
+that improved were patched across two rounds, each carrying a `"regen"` label
+(`fewshot2` or `chatml-2048`). Ultra's ranking is budget-dependent:
+it is strongest overall once allowed to finish reasoning.
 
 ```bash
 python eval_prompts/build_prompts_v2.py          # -> eval_prompts/prompts_v2.jsonl

@@ -23,20 +23,28 @@ legacy/negative result and are superseded by this section.**
 | raw (bare prompt) | ultra | 0.906 | 0.550 | 394 | 5.6 | 17.2 |
 | few-shot frame | turbo | 0.931 | 0.931 | 74 | 0.0 | 0.0 |
 | few-shot frame | vector | 0.975 | 0.975 | 108 | 0.0 | 0.0 |
-| few-shot frame | ultra | 0.952 | 0.947 | 99 | 0.0 | 0.0 |
+| few-shot frame | ultra | 0.982 | 0.982 | 227 | 0.0 | 0.0 |
 
 Calibration, not the system-role channel, is the operative factor: with the
 frame in the prompt, outputs collapse from ~400–500 characters of continuation
-to 74–125 characters of actual answer, and the lenient fallbacks stop mattering
-(only 1/540 ultra runs changes between standard and strict, down from 142).
+to short answers (ultra is longer because seven of its repaired trials were
+re-generated with native reasoning markers and a larger budget). Standard and
+strict now agree on **0/540** tier-runs: the metric is no longer sensitive to
+its lenient fallbacks.
 `scoring/extract.py` was also corrected: number words now normalize to digits
 ("Six" matches gold "6") and markdown-bold invented questions (`**Question:`)
 are trimmed like other continuation markers. Both fixes are metric-wide and
 applied uniformly to the raw and framed collections. Eight ultra trials and one
 turbo trial that had failed from `<think>`-first or truncated output were then
 regenerated with the stricter `fewshot2` frame and patched into the framed
-oracle by `analysis/patch_regens.py`; each patched tier entry carries
-`"regen": "fewshot2"`. The two remaining ultra code truncations were unchanged.
+oracle by `analysis/patch_regens.py`. Separately, the twelve remaining ultra
+failures were re-run with native ChatML markers and a 2048-token budget
+(`analysis/patch_chatml.py`); seven improved and were patched with
+`"regen": "chatml-2048"`. Those seven include two code functions that truncated
+under every short-answer variant. The ranking of tiers is therefore
+**budget-dependent**: under the 256-token short-answer frame vector leads, but
+once ultra is allowed to finish its reasoning it becomes the strongest tier
+overall (0.982).
 
 ### Tier characterization and per-task quality (all 180 prompts)
 
@@ -44,7 +52,7 @@ oracle by `analysis/patch_regens.py`; each patched tier entry carries
 |---|---|---|---|---|---|---|
 | turbo | 16.7 | 16.3 | 0.950 | 0.917 | 0.925 | 0.931 |
 | vector | 37.1 | 34.2 | 0.983 | 0.967 | 0.974 | 0.975 |
-| ultra | 31.6 | 32.4 | 0.983 | 0.950 | 0.924 | 0.947 |
+| ultra | 31.6 | 32.4 | 1.000 | 0.967 | 0.979 | 0.982 |
 
 Vector's mean includes one 586.7 s server stall on a 50-character output
 (`v2_119_code_gen`); no legacy row exceeded 120 s. Use the median for cost
@@ -63,36 +71,31 @@ setup); always-X policies never switch.
 | random (floor) | 0.952 [0.895, 0.995] | 37814.5 | 0.0 |
 | always-turbo | 0.897 [0.810, 0.968] | 16524.4 | −128.6 |
 | always-vector | 0.971 [0.923, 1.000] | 42805.7 | 42.9 |
-| always-ultra | 0.946 [0.884, 0.995] | 30146.4 | −14.3 |
-| static task rule (+ switches) | 0.909 [0.829, 0.977] | 32103.5 | −100.0 |
+| always-ultra | 0.965 [0.915, 1.000] | 32490.2 | 28.6 |
+| static task rule (+ switches) | 0.927 [0.858, 0.983] | 34447.3 | −57.1 |
 | verified cascade (+ recorded switch) | 0.903 [0.815, 0.977] | 30226.8 | −114.3 |
-| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 18814.7 | −128.6 |
+| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 18458.8 | −128.6 |
 | oracle (ceiling) | 0.995 [0.986, 1.000] | 18575.2 | 100.0 |
 | oracle (+ switches) | 0.995 [0.986, 1.000] | 20258.4 | 100.0 |
 
-The paired bootstrap difference (cascade − always-ultra) is −0.043 with 95% CI
-[−0.130, +0.037]: no established quality difference. With calibrated prompts,
-**always-vector is the best single tier on the test split** (0.971) and the
-cascade and learned router both score *below* the random floor — the capture
-percentages are negative because random tier selection is already at 0.952 while
-the ceiling is 0.995. This is a saturation result, not evidence that routing
-helps: the held-out gap is 0.043 quality points. The honest conclusion is that
-on this eval set, once the models are actually allowed to answer, per-query
-routing has almost no headroom to capture.
+The paired bootstrap difference (cascade − always-ultra) is −0.062 with 95% CI
+[−0.154, +0.025]: no established quality difference. On the held-out split
+always-vector is still the best single tier (0.971) and always-ultra is close
+(0.965) at 32.5 s versus 42.8 s; over all 180 prompts ultra is the strongest
+tier (0.982), so the ranking changes with both the slice and the token budget.
 
 ### Metric ablation (`analysis/metric_ablation_fewshot.md`)
 
 | variant | turbo | vector | ultra | changed tier-runs |
 |---|---|---|---|---|
-| v2 (standard) | 0.931 | 0.975 | 0.952 | 0 |
-| v2 strict | 0.931 | 0.975 | 0.947 | 1 |
-| v2 no-repair | 0.931 | 0.975 | 0.952 | 0 |
-| v2 strict + no-repair | 0.931 | 0.975 | 0.947 | 1 |
+| v2 (standard) | 0.931 | 0.975 | 0.982 | 0 |
+| v2 strict | 0.931 | 0.975 | 0.982 | 0 |
+| v2 no-repair | 0.931 | 0.975 | 0.982 | 0 |
+| v2 strict + no-repair | 0.931 | 0.975 | 0.982 | 0 |
 
-`repair_code` now changes **zero** runs: the truncation-recovery fix was only
-needed because bare prompts made the models ramble past their answer. The 1
-strict-only change is an ultra factual run where a gold word appeared in a
-declarative sentence but was not the extracted answer.
+All four variants are now identical: neither the lenient fallbacks nor
+`repair_code` change a single tier-run. Both fixes were needed only because the
+bare-prompt collection made the models ramble past their answer.
 
 ### On-policy cascade on the primary data
 

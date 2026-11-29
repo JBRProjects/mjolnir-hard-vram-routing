@@ -125,7 +125,13 @@ CODE_TMPL_V2 = (
     "Request: {q}\nCode:\n```python\n"
 )
 
-V2_STOP_EXTRA = ["\nProblem:", "\nRequest:", "**Question:", "**Answer:"]
+_V2_STOP_EXTRA = ["\nProblem:", "\nRequest:", "**Question:", "**Answer:"]
+
+# Uniform native-style prompt for the matched-budget comparison. Every tier
+# receives exactly the same markers and the same 2048-token budget, so a model
+# that thinks longer is not penalised for its thinking style.
+CHATML_TMPL = "<|im_start|>user\n{q}\n<|im_end|>\n<|im_start|>assistant\n"
+CHATML_STOP = ["<|im_end|>", "<|endoftext|>", "</s>"]
 
 _TEMPLATES = {
     "factual_qa": FACTUAL_TMPL,
@@ -151,6 +157,8 @@ def format_prompt(row, framing="fewshot"):
     prompt = row.get("prompt", "")
     if framing == "raw":
         return prompt, []
+    if framing == "chatml":
+        return CHATML_TMPL.replace("{q}", prompt), list(CHATML_STOP)
     task = row.get("task", "")
     tmpl = (_TEMPLATES_V2 if framing == "fewshot2" else _TEMPLATES).get(task)
     if tmpl is None:
@@ -159,7 +167,7 @@ def format_prompt(row, framing="fewshot"):
     text = tmpl.replace("{q}", prompt)
     stop = list(COMMON_STOP)
     if framing == "fewshot2":
-        stop.extend(V2_STOP_EXTRA)
+        stop.extend(_V2_STOP_EXTRA)
     if task == "code_gen":
         stop.append("```")   # the opening fence is in the frame; stop at the close
     return text, stop

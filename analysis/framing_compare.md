@@ -9,7 +9,7 @@ Both columns are scored with the same metric functions; only the prompt sent to 
 | raw (bare prompt) | ultra | 0.906 | 0.550 | 394 | 5.6 | 17.2 |
 | few-shot frame | turbo | 0.931 | 0.931 | 74 | 0.0 | 0.0 |
 | few-shot frame | vector | 0.975 | 0.975 | 108 | 0.0 | 0.0 |
-| few-shot frame | ultra | 0.952 | 0.947 | 99 | 0.0 | 0.0 |
+| few-shot frame | ultra | 0.982 | 0.982 | 227 | 0.0 | 0.0 |
 
 ### Per-task standard quality
 
@@ -18,6 +18,6 @@ Both columns are scored with the same metric functions; only the prompt sent to 
 | raw | factual_qa | 0.950 | 0.817 | 0.933 |
 | raw | reasoning | 0.783 | 0.550 | 0.817 |
 | raw | code_gen | 0.659 | 0.143 | 0.968 |
-| few-shot | factual_qa | 0.950 | 0.983 | 0.983 |
-| few-shot | reasoning | 0.917 | 0.967 | 0.950 |
-| few-shot | code_gen | 0.925 | 0.974 | 0.924 |
+| few-shot | factual_qa | 0.950 | 0.983 | 1.000 |
+| few-shot | reasoning | 0.917 | 0.967 | 0.967 |
+| few-shot | code_gen | 0.925 | 0.974 | 0.979 |

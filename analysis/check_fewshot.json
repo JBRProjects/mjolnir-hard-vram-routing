@@ -3,17 +3,17 @@
  "task": {
   "code_gen": {
    "turbo": 0.925,
-   "ultra": 0.923611,
+   "ultra": 0.979167,
    "vector": 0.973611
   },
   "factual_qa": {
    "turbo": 0.95,
-   "ultra": 0.983333,
+   "ultra": 1.0,
    "vector": 0.983333
   },
   "reasoning": {
    "turbo": 0.916667,
-   "ultra": 0.95,
+   "ultra": 0.966667,
    "vector": 0.966667
   }
  },
@@ -29,12 +29,12 @@
   },
   "ultra": {
    "continuation_pct": 0.0,
-   "leniency_dependent_runs": 1,
-   "mean_chars": 99.1,
-   "mean_latency_ms": 30775.1,
+   "leniency_dependent_runs": 0,
+   "mean_chars": 226.7,
+   "mean_latency_ms": 37358.7,
    "multichoice_pct": 0.0,
-   "standard": 0.952315,
-   "strict": 0.946759
+   "standard": 0.981944,
+   "strict": 0.981944
   },
   "vector": {
    "continuation_pct": 0.0,
