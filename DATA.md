@@ -39,6 +39,8 @@ kept in the repository.
 | `harness/regen_ultra_chatml.jsonl` | 5 | 12 ultra failures re-run with native ChatML markers and a 2048-token budget |
 | `analysis/patch_chatml.py` | patches only the ultra trials that improved under that budget |
 | `harness/vector_recheck.jsonl` | 5 | 12 random vector prompts re-run live; all 12 completions byte-identical to the committed data (determinism check) |
+| `harness/chatml_probe_turbo.jsonl` | 6 | 12 test prompts re-run on turbo with ChatML + 2048 (counterfactual probe) |
+| `harness/chatml_probe_vector.jsonl` | 6 | same 12 prompts on vector with ChatML + 2048 (counterfactual probe) |
 
 Row format: `{id, task, prompt, reference, split, fn, tests, framing, tiers}`
 where `tests` holds the unit tests of a code item (args + expected value),

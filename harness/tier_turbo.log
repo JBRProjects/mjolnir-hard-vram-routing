@@ -9,8 +9,63 @@
 [jve] -> 200 (15 body bytes) {"status":"ok"}
 [jve] GET /health (0 body bytes)
 [jve] -> 200 (15 body bytes) {"status":"ok"}
-[jve] POST /completion (1143 body bytes)
-[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Finish the entire function before closing the fence. Do not add tests, example calls, explanations or a <think> block.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns
-[jve] prefill start n=186 (cache empty/invalid, prefix 0)
-[jve] prefill done n=186 in 14878ms
-[jve] -> 200 (650 body bytes) {"content":"def second_largest(nums):\n    seen = set()\n    for n in nums:\n   
+[jve] POST /completion (313 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWrite a Python function word_lengths(text) that returns a list of the lengths of the words in text. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=33 (cache empty/invalid, prefix 0)
+[jve] prefill done n=33 in 2527ms
+[jve] -> 200 (219 body bytes) {"content":"def word_lengths(text):\n    return [len(word) for word in text.spli
+[jve] POST /completion (251 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nHow many colors are traditionally counted in a rainbow?\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=18 (cache valid, prefix 3)
+[jve] prefill done n=18 in 1224ms
+[jve] -> 200 (474 body bytes) {"content":"Traditionally, a rainbow is counted as having seven colors. These co
+[jve] POST /completion (403 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nIf the temperature is -5 degrees and drops another 8 degrees, what is the new temperature? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=54 (cache valid, prefix 3)
+[jve] prefill done n=54 in 3739ms
+[jve] -> 200 (254 body bytes) {"content":"Starting at -5 degrees and dropping another 8 degrees means calculat
+[jve] POST /completion (240 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWhat currency is used in the United Kingdom?\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=17 (cache valid, prefix 3)
+[jve] prefill done n=17 in 1258ms
+[jve] -> 200 (243 body bytes) {"content":"The currency used in the United Kingdom is the British Pound Sterlin
+[jve] POST /completion (314 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWrite a Python function clamp(value, low, high) that returns value limited to the range [low, high]. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=35 (cache valid, prefix 3)
+[jve] prefill done n=35 in 2449ms
+[jve] -> 200 (214 body bytes) {"content":"def clamp(value, low, high):\n    return max(low, min(value, high))"
+[jve] POST /completion (391 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nA car uses 7 litres of fuel per 100 km. How many litres are needed for 300 km? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=61 (cache valid, prefix 3)
+[jve] prefill done n=61 in 4864ms
+[jve] -> 200 (247 body bytes) {"content":"For 300 km, the car would use 7 litres per 100 km, so for 300 km it 
+[jve] POST /completion (243 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWhat is the largest planet in the Solar System?\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=18 (cache valid, prefix 3)
+[jve] prefill done n=18 in 1291ms
+[jve] -> 200 (197 body bytes) {"content":"The largest planet in the Solar System is Jupiter.","tokens_predicte
+[jve] POST /completion (448 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nA pipe fills a tank at 12 litres per minute while another empties it at 3 litres per minute. What is the net rate in litres per minute? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=68 (cache valid, prefix 3)
+[jve] prefill done n=68 in 4685ms
+[jve] -> 200 (280 body bytes) {"content":"When filling at 12 litres per minute and emptying at 3 litres per mi
+[jve] POST /completion (304 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWrite a Python function running_max(nums) that returns the list of running maximum values. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=29 (cache valid, prefix 3)
+[jve] prefill done n=29 in 2001ms
+[jve] -> 200 (341 body bytes) {"content":"def running_max(nums):\n    result = []\n    current_max = float('-i
+[jve] POST /completion (299 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWrite a Python function celsius_to_fahrenheit(c) that converts Celsius to Fahrenheit. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=29 (cache valid, prefix 7)
+[jve] prefill done n=29 in 2041ms
+[jve] -> 200 (203 body bytes) {"content":"def celsius_to_fahrenheit(c):\n    return (c * 9/5) + 32","tokens_pr
+[jve] POST /completion (324 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWrite a Python function remove_duplicates(nums) that returns a list with duplicates removed, preserving order. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=31 (cache valid, prefix 7)
+[jve] prefill done n=31 in 2194ms
+[jve] -> 200 (331 body bytes) {"content":"def remove_duplicates(nums):\n    seen = set()\n    result = []\n   
+[jve] POST /completion (425 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nOne pipe fills a tank in 6 hours and another fills it in 3 hours. Working together, how many hours do they take? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=62 (cache valid, prefix 3)
+[jve] prefill done n=62 in 4369ms
+[jve] -> 200 (393 body bytes) {"content":"When working together, the first pipe fills 1/6 of the tank per hour
