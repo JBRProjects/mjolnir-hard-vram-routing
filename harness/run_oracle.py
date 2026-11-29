@@ -19,6 +19,11 @@ Usage:
 """
 import argparse, hashlib, json, time, pathlib, sys, random
 
+_HERE = pathlib.Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+from prompt_format import format_prompt
+
 TIERS = {
     "turbo": "http://127.0.0.1:8080",
     "vector": "http://127.0.0.1:8081",
@@ -41,14 +46,17 @@ def check_health():
             print(f"[harness] {tier} {base} not healthy: {e}")
     return ok
 
-def run_one(base, prompt, n_predict, timeout):
+def run_one(base, prompt, n_predict, timeout, stop=None):
     import requests
     t0 = time.perf_counter()
+    payload = {
+        "prompt": prompt, "n_predict": n_predict,
+        "temperature": 0.0, "stream": False, "cache_prompt": True,
+    }
+    if stop:
+        payload["stop"] = list(stop)
     try:
-        r = requests.post(base + "/completion", json={
-            "prompt": prompt, "n_predict": n_predict,
-            "temperature": 0.0, "stream": False, "cache_prompt": True,
-        }, timeout=timeout)
+        r = requests.post(base + "/completion", json=payload, timeout=timeout)
         dt = (time.perf_counter() - t0) * 1000.0
         if r.status_code != 200:
             return {"content": "", "latency_ms": dt, "error": f"http_{r.status_code}: {r.text[:200]}"}
@@ -127,7 +135,8 @@ def mock_main(args, rows):
         for i, row in enumerate(rows):
             rec = {"id": row["id"], "task": row["task"], "prompt": row["prompt"],
                    "reference": row.get("reference", ""), "split": row.get("split", ""),
-                   "fn": row.get("fn"), "tests": row.get("tests"), "tiers": {}}
+                   "fn": row.get("fn"), "tests": row.get("tests"),
+                   "framing": "mock", "tiers": {}}
             for tier in args.tiers:
                 rec["tiers"][tier] = dict(mock_run_one(row, tier))
                 if not rec["tiers"][tier].get("error"):
@@ -148,6 +157,10 @@ def main():
                     help="run tiers even when /health says down (default: skip unhealthy tiers)")
     ap.add_argument("--mock", action="store_true", default=False,
                     help="dry-run: synthesize deterministic tier outputs instead of hitting servers")
+    ap.add_argument("--framing", choices=["fewshot", "raw"], default="fewshot",
+                    help="fewshot (default) wraps each task prompt in a two-example "
+                         "answer frame and sends stop tokens; raw reproduces the "
+                         "cycle-2 bare-prompt collection")
     args = ap.parse_args()
 
     rows = [json.loads(l) for l in pathlib.Path(args.prompts).read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -163,13 +176,15 @@ def main():
         for i, row in enumerate(rows):
             rec = {"id": row["id"], "task": row["task"], "prompt": row["prompt"],
                    "reference": row.get("reference", ""), "split": row.get("split", ""),
-                   "fn": row.get("fn"), "tests": row.get("tests"), "tiers": {}}
+                   "fn": row.get("fn"), "tests": row.get("tests"),
+                   "framing": args.framing, "tiers": {}}
             for tier in args.tiers:
                 if skip_unhealthy and not health.get(tier, False):
                     rec["tiers"][tier] = {"content": "", "latency_ms": 0, "error": "skipped_unhealthy"}
                     continue
                 # ultra guard: very long prompts run ultra first per SPEC, but never crash harness
-                res = run_one(TIERS[tier], row["prompt"], args.n_predict, args.timeout)
+                prompt, stop = format_prompt(row, args.framing)
+                res = run_one(TIERS[tier], prompt, args.n_predict, args.timeout, stop=stop)
                 rec["tiers"][tier] = res
                 if res.get("error"):
                     print(f"[harness] {row['id']} {tier} ERROR: {res['error'][:120]}")

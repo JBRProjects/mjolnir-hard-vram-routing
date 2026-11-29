@@ -1,0 +1,115 @@
+{
+ "ceiling": 0.921296,
+ "floor": 0.878086,
+ "n_bootstrap": 10000,
+ "paired_cascade_minus_ultra": {
+  "ci": [
+   -0.092593,
+   0.080247
+  ],
+  "mean": -0.006173
+ },
+ "policies": {
+  "always-turbo": {
+   "capture_pct": -85.714,
+   "ci": [
+    0.740741,
+    0.929012
+   ],
+   "cost_ms": 16524.395,
+   "quality": 0.841049
+  },
+  "always-ultra": {
+   "capture_pct": -57.143,
+   "ci": [
+    0.75463,
+    0.939815
+   ],
+   "cost_ms": 30591.604,
+   "quality": 0.853395
+  },
+  "always-vector": {
+   "capture_pct": 42.857,
+   "ci": [
+    0.811728,
+    0.967593
+   ],
+   "cost_ms": 42805.697,
+   "quality": 0.896605
+  },
+  "learned cost-aware (+ switches)": {
+   "capture_pct": -85.714,
+   "ci": [
+    0.740741,
+    0.929012
+   ],
+   "cost_ms": 34096.091,
+   "quality": 0.841049
+  },
+  "oracle (+ switches)": {
+   "capture_pct": 100.0,
+   "ci": [
+    0.847222,
+    0.981481
+   ],
+   "cost_ms": 19818.298,
+   "quality": 0.921296
+  },
+  "oracle (ceiling)": {
+   "capture_pct": 100.0,
+   "ci": [
+    0.847222,
+    0.981481
+   ],
+   "cost_ms": 18415.52,
+   "quality": 0.921296
+  },
+  "random (floor)": {
+   "capture_pct": 0.0,
+   "ci": [
+    0.790123,
+    0.953704
+   ],
+   "cost_ms": 37814.549,
+   "quality": 0.878086
+  },
+  "static task rule (+ switches)": {
+   "capture_pct": -100.0,
+   "ci": [
+    0.733025,
+    0.921296
+   ],
+   "cost_ms": 32548.757,
+   "quality": 0.834877
+  },
+  "static task rule (metadata)": {
+   "capture_pct": -100.0,
+   "ci": [
+    0.734568,
+    0.925926
+   ],
+   "cost_ms": 29245.054,
+   "quality": 0.834877
+  },
+  "static task rule (prompt-derived)": {
+   "capture_pct": -100.0,
+   "ci": [
+    0.731481,
+    0.925926
+   ],
+   "cost_ms": 29245.054,
+   "quality": 0.834877
+  },
+  "verified cascade (+ recorded switch)": {
+   "capture_pct": -71.429,
+   "ci": [
+    0.75,
+    0.939815
+   ],
+   "cost_ms": 30226.813,
+   "quality": 0.847222
+  }
+ },
+ "prompts": 54,
+ "seed": 20261127
+}

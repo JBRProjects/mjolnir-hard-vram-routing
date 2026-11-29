@@ -1,0 +1,124 @@
+{
+ "prompts": 180,
+ "standard_drift": 0,
+ "variants": {
+  "v2 (standard)": {
+   "changed_by_task": {},
+   "changed_by_tier": {},
+   "changed_runs": 0,
+   "task": {
+    "code_gen": {
+     "turbo": 0.9125,
+     "ultra": 0.923611,
+     "vector": 0.973611
+    },
+    "factual_qa": {
+     "turbo": 0.866667,
+     "ultra": 0.883333,
+     "vector": 0.883333
+    },
+    "reasoning": {
+     "turbo": 0.916667,
+     "ultra": 0.833333,
+     "vector": 0.966667
+    }
+   },
+   "tier": {
+    "turbo": 0.898611,
+    "ultra": 0.880093,
+    "vector": 0.941204
+   }
+  },
+  "v2 no-repair": {
+   "changed_by_task": {},
+   "changed_by_tier": {},
+   "changed_runs": 0,
+   "task": {
+    "code_gen": {
+     "turbo": 0.9125,
+     "ultra": 0.923611,
+     "vector": 0.973611
+    },
+    "factual_qa": {
+     "turbo": 0.866667,
+     "ultra": 0.883333,
+     "vector": 0.883333
+    },
+    "reasoning": {
+     "turbo": 0.916667,
+     "ultra": 0.833333,
+     "vector": 0.966667
+    }
+   },
+   "tier": {
+    "turbo": 0.898611,
+    "ultra": 0.880093,
+    "vector": 0.941204
+   }
+  },
+  "v2 strict": {
+   "changed_by_task": {
+    "factual_qa": 1,
+    "reasoning": 2
+   },
+   "changed_by_tier": {
+    "ultra": 3
+   },
+   "changed_runs": 3,
+   "task": {
+    "code_gen": {
+     "turbo": 0.9125,
+     "ultra": 0.923611,
+     "vector": 0.973611
+    },
+    "factual_qa": {
+     "turbo": 0.866667,
+     "ultra": 0.866667,
+     "vector": 0.883333
+    },
+    "reasoning": {
+     "turbo": 0.916667,
+     "ultra": 0.8,
+     "vector": 0.966667
+    }
+   },
+   "tier": {
+    "turbo": 0.898611,
+    "ultra": 0.863426,
+    "vector": 0.941204
+   }
+  },
+  "v2 strict + no-repair": {
+   "changed_by_task": {
+    "factual_qa": 1,
+    "reasoning": 2
+   },
+   "changed_by_tier": {
+    "ultra": 3
+   },
+   "changed_runs": 3,
+   "task": {
+    "code_gen": {
+     "turbo": 0.9125,
+     "ultra": 0.923611,
+     "vector": 0.973611
+    },
+    "factual_qa": {
+     "turbo": 0.866667,
+     "ultra": 0.866667,
+     "vector": 0.883333
+    },
+    "reasoning": {
+     "turbo": 0.916667,
+     "ultra": 0.8,
+     "vector": 0.966667
+    }
+   },
+   "tier": {
+    "turbo": 0.898611,
+    "ultra": 0.863426,
+    "vector": 0.941204
+   }
+  }
+ }
+}

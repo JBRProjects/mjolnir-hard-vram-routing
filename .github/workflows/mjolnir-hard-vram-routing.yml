@@ -27,6 +27,7 @@ jobs:
           eval_prompts/build_prompts_v2.py
           eval_prompts/build_legacy_gold.py
           harness/run_oracle.py
+          harness/prompt_format.py
           harness/merge_tiers.py
           harness/run_cascade.py
           scoring/extract.py
@@ -44,6 +45,8 @@ jobs:
           analysis/verify_results.py
           analysis/review_baselines.py
           analysis/metric_ablation.py
+          analysis/framing_compare.py
+          analysis/check_fewshot.py
           tests/test_mjolnir.py
 
       - name: Unit checks (extraction, execution scoring, routers, eval set)
@@ -96,6 +99,43 @@ jobs:
           assert v['v2 no-repair']['changed_runs'] > 0
           assert 'changed tier-runs vs standard' in pathlib.Path('analysis/metric_ablation.md').read_text()
           print('metric ablation OK')
+          EOF
+
+      - name: Few-shot re-collection integrity and primary snapshots (no GPU)
+        run: |
+          python analysis/check_fewshot.py
+          python analysis/framing_compare.py
+          python analysis/metric_ablation.py --oracle harness/oracle_v2_fewshot.jsonl \
+            --scores scoring/scores_v2_fewshot_lenient.jsonl \
+            --out analysis/metric_ablation_fewshot.md \
+            --json analysis/metric_ablation_fewshot.json
+          python analysis/review_baselines.py --scores scoring/scores_v2_fewshot.jsonl \
+            --out analysis/baselines_fewshot.md --json analysis/baselines_fewshot.json
+          python analysis/verify_results.py \
+            --oracle harness/oracle_v2_fewshot.jsonl \
+            --scores scoring/scores_v2_fewshot.jsonl \
+            --snapshot analysis/results_fewshot.json \
+            --cascade-onpolicy harness/cascade_onpolicy_fewshot_strict.jsonl \
+            --cascade-snapshot analysis/cascade_results_fewshot_strict.json
+          python - <<'EOF'
+          import json, pathlib
+          a = json.loads(pathlib.Path('analysis/check_fewshot.json').read_text())
+          assert a['prompts'] == 180 and set(a['tiers']) == {'turbo','vector','ultra'}
+          assert all(v['continuation_pct'] == 0 and v['multichoice_pct'] == 0
+                     for v in a['tier'].values()), a['tier']
+          f = json.loads(pathlib.Path('analysis/framing_compare.json').read_text())
+          raw = f['raw (bare prompt)']
+          framed = f['few-shot frame']
+          assert raw['strict']['ultra'] < framed['strict']['ultra']
+          assert (raw['shape']['ultra']['mean_chars'] >
+                  3 * framed['shape']['ultra']['mean_chars'])
+          m = json.loads(pathlib.Path('analysis/metric_ablation_fewshot.json').read_text())
+          assert m['standard_drift'] == 0, m['standard_drift']
+          assert m['variants']['v2 no-repair']['changed_runs'] == 0
+          b = json.loads(pathlib.Path('analysis/baselines_fewshot.json').read_text())
+          assert abs(b['policies']['oracle (ceiling)']['quality'] - 0.921) < 0.01
+          assert abs(b['policies']['always-vector']['quality'] - 0.897) < 0.01
+          print('few-shot primary snapshots OK')
           EOF
 
       - name: Unit check - legacy metric + routers

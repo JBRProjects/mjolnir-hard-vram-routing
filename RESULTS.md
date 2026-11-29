@@ -1,6 +1,117 @@
 # RESULTS — Adaptive Model Routing (fill in as you go)
 
+## Primary results — few-shot framing, strict metric (2026-11-28)
+
+The cycle-2 collection in §2.4 sent **bare questions** to the completion
+endpoint. The tiers are base-style text continuers (and `/v1/chat/completions`
+on this engine ignores system messages), so vector invented follow-up Q&A and
+ultra emitted multiple-choice quizzes; the lenient matcher credited gold words
+inside those continuations. `harness/prompt_format.py` now wraps each task
+prompt in two worked examples and sends turn-end stop tokens. Every number in
+this section is regenerated from the new live collection
+`harness/oracle_v2_fewshot.jsonl` (180 prompts × 3 tiers, zero errors, no
+worked-example leakage — audited by `analysis/check_fewshot.py`) and scored with
+`--match strict`. **The bare-prompt numbers in §2.4–§2.7 are retained as the
+legacy/negative result and are superseded by this section.**
+
+### Framing audit (`analysis/framing_compare.md`)
+
+| collection | tier | standard Q | strict Q | mean chars | multi-choice % | invented question % |
+|---|---|---|---|---|---|---|
+| raw (bare prompt) | turbo | 0.786 | 0.592 | 483 | 2.2 | 0.6 |
+| raw (bare prompt) | vector | 0.476 | 0.231 | 497 | 0.0 | 6.1 |
+| raw (bare prompt) | ultra | 0.900 | 0.550 | 394 | 5.6 | 17.2 |
+| few-shot frame | turbo | 0.899 | 0.899 | 74 | 0.0 | 0.0 |
+| few-shot frame | vector | 0.941 | 0.941 | 108 | 0.0 | 0.0 |
+| few-shot frame | ultra | 0.880 | 0.863 | 125 | 0.0 | 0.0 |
+
+Calibration, not the system-role channel, is the operative factor: with the
+frame in the prompt, outputs collapse from ~400–500 characters of continuation
+to 74–125 characters of actual answer, and the lenient fallbacks stop mattering
+(only 3/540 ultra runs change between standard and strict, down from 142).
+
+### Tier characterization and per-task quality (all 180 prompts)
+
+| tier | avg latency (s) | median (s) | factual_qa | reasoning | code_gen | overall (strict) |
+|---|---|---|---|---|---|---|
+| turbo | 16.7 | 16.3 | 0.867 | 0.917 | 0.912 | 0.899 |
+| vector | 37.1 | 34.2 | 0.883 | 0.967 | 0.974 | 0.941 |
+| ultra | 31.6 | 32.4 | 0.867 | 0.800 | 0.924 | 0.863 |
+
+Vector's mean includes one 586.7 s server stall on a 50-character output
+(`v2_119_code_gen`); no legacy row exceeded 120 s. Use the median for cost
+claims. The oracle picks turbo for 168/180 prompts (93.3%), vector for 9 and
+ultra for 3 — with calibrated prompts the eval set is close to saturated.
+
+### Held-out baselines (`analysis/baselines_fewshot.md`)
+
+10,000 bootstrap resamples, seed 20261127; random floor Q=0.878, oracle ceiling
+Q=0.921. Rows marked `+ switches` charge the recorded load whenever the tier
+changes between consecutive held-out requests in committed order (first load is
+setup); always-X policies never switch.
+
+| policy | quality (95% CI) | avg cost (ms) | capture (%) |
+|---|---|---|---|
+| random (floor) | 0.878 [0.790, 0.954] | 37814.5 | 0.0 |
+| always-turbo | 0.841 [0.741, 0.929] | 16524.4 | −85.7 |
+| always-vector | 0.897 [0.812, 0.968] | 42805.7 | 42.9 |
+| always-ultra | 0.853 [0.755, 0.940] | 30591.6 | −57.1 |
+| static task rule (+ switches) | 0.835 [0.733, 0.921] | 32548.8 | −100.0 |
+| verified cascade (+ recorded switch) | 0.847 [0.750, 0.940] | 30226.8 | −71.4 |
+| learned cost-aware (+ switches) | 0.841 [0.741, 0.929] | 34096.1 | −85.7 |
+| oracle (ceiling) | 0.921 [0.847, 0.981] | 18415.5 | 100.0 |
+| oracle (+ switches) | 0.921 [0.847, 0.981] | 19818.3 | 100.0 |
+
+The paired bootstrap difference (cascade − always-ultra) is −0.006 with 95% CI
+[−0.093, +0.080]: no established quality difference. With calibrated prompts,
+**always-vector is the best single tier on the test split** and the cascade and
+learned router both score *below* the random floor — the capture percentages go
+negative because random tier selection is already at 0.878 while the ceiling is
+only 0.921. This is a saturation result, not evidence that routing helps: the
+held-out gap is 0.043 quality points. The honest conclusion is that on this
+eval set, once the models are actually allowed to answer, per-query routing has
+almost no headroom to capture.
+
+### Metric ablation (`analysis/metric_ablation_fewshot.md`)
+
+| variant | turbo | vector | ultra | changed tier-runs |
+|---|---|---|---|---|
+| v2 (standard) | 0.899 | 0.941 | 0.880 | 0 |
+| v2 strict | 0.899 | 0.941 | 0.863 | 3 |
+| v2 no-repair | 0.899 | 0.941 | 0.880 | 0 |
+| v2 strict + no-repair | 0.899 | 0.941 | 0.863 | 3 |
+
+`repair_code` now changes **zero** runs: the truncation-recovery fix was only
+needed because bare prompts made the models ramble past their answer. The 3
+strict-only changes are ultra factual/reasoning runs where a gold word appeared
+in a declarative sentence but was not the extracted answer.
+
+### On-policy cascade on the primary data
+
+`harness/run_cascade.ps1 -Framing fewshot -Match strict` on the held-out split
+(54 requests), compared against the off-policy cascade on the same prompts and
+scoring (`analysis/cascade_report_fewshot_strict.md`):
+
+| policy | avg cost (ms) | quality |
+|---|---|---|
+| off-policy cascade (gen only) | 29,390.9 | 0.847 |
+| off-policy cascade (+ recorded switch) | 30,226.8 | 0.847 |
+| off-policy, normalized to today's machine (+ switch) | 22,989.0 | 0.847 |
+| on-policy (+ measured switch) | 18,565.9 | 0.847 |
+| on-policy (+ reset to turbo) | 18,699.3 | 0.847 |
+
+The live path matched the off-policy final tier on **54/54** prompts, with only
+2/54 escalations (both to ultra; vector was never accepted). Per-task quality is
+identical off-policy and on-policy (code 0.986, factual 0.722, reasoning 0.833),
+so this validates determinism and cost accounting, not the verifier as an
+independent claim. The normalization ratios are computed from the same live
+run, so the residual gap is partly by construction; the engine binary is dated
+2026-11-19, between collection days, and no historical hash was archived.
+
 ## Cycle 2 — metric repair and a leakage-free eval set
+
+**Legacy / superseded.** The rest of this file documents the bare-prompt
+collection, kept for the record and for the framing comparison above.
 
 **Why cycle 2 exists.** Cycle 1 produced a clean oracle (540/540 tier-runs) but
 two results that could not be trusted:
@@ -507,20 +618,20 @@ instruction templates).
 ### Tier characterization (measured, not simulated)
 
 Operating point for the oracle cycle (uniform across tiers): `-c 2048 -b 256 -ub 256 -t 4 -tb 4 -np 1`,
-temperature 0, n_predict 128, single NVIDIA T500 4 GB (4 GB VRAM class), one tier resident at a time.
+temperature 0, n_predict 128, one CPU-only local engine on a laptop with ~34 GB system RAM (the NVIDIA T500 GPU is present but unused), one tier resident at a time.
 Measured over all 180 prompts.
 
-| tier | model | arch | ctx (eval) | VRAM resident (MB) | avg latency (s) | median (s) | avg tok/s | bottleneck note |
+| tier | model | arch | ctx (eval) | GPU memory (MB) | avg latency (s) | median (s) | avg tok/s | bottleneck note |
 |------|-------|------|------------|--------------------|-----------------|-----------|-----------|-----------------|
-| turbo | jayvis-turbo.gguf (qwen2 3B) | dense 36L | 2048 (model 32768) | n/m | 25.4 | 18.6 | 6.24 | GPU matmul-bound (prelim 96.7%); 300 MHz idle between calls |
-| vector | jayvis-vector 6 shards (qwen3 8B) | dense + YaRN 4x | 2048 (model 131072) | 684 (GPU) | 36.0 | 28.5 | 4.09 | effectively CPU/IO-bound at eval: 2% GPU util, 300 MHz, weights mostly off-GPU |
+| turbo | jayvis-turbo.gguf (qwen2 3B) | dense 36L | 2048 (model 32768) | n/m | 25.4 | 18.6 | 6.24 | matmul-bound (prelim classification); engine runs on CPU |
+| vector | jayvis-vector 6 shards (qwen3 8B) | dense + YaRN 4x | 2048 (model 131072) | 684 (GPU) | 36.0 | 28.5 | 4.09 | dequant/memory-bandwidth-bound at eval (2% GPU util recorded; engine runs on CPU) |
 | ultra | jayvis-ultra 7 shards (qwen35 9B) | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 2048 (model 1048576) | n/m | 55.4 | 40.6 | 3.06 | high variance (26–409 s); SSM/cache behavior; prefill crash not observed (prompts short) |
 
 Notes:
-- Native ctx (32768/131072/1048576) does not fit a 4 GB card concurrently; the uniform eval operating
+- Native ctx (32768/131072/1048576) does not fit in the available system RAM concurrently; the uniform eval operating
   point (-c 2048) is required for a fair per-tier cost comparison and is what the numbers above reflect.
   Native-ctx vector measured ~0.5–0.7 tok/s (KV swap) in spot checks — recorded here as evidence, not used for the oracle.
-- The vector tier OOMs on forward buffers at `-b 512` under ~3 GB free VRAM; `-b 256` is the stable eval config.
+- The vector tier OOMs on forward buffers at `-b 512` under the available RAM; `-b 256` is the stable eval config.
 - One ultra request recorded a corrupt 54,352 s latency (clock anomaly); it was re-measured (27.1 s) and replaced.
 
 Ports (default harness): turbo 8080 / vector 8081 / ultra 8082.
@@ -592,7 +703,7 @@ was produced.
 
 ## Failure log
 - Ultra prefill crash on long multi-chunk prompts: isolate/skip, do not take down harness (SPEC §12).
-- Vector sequential-only under ~4GB VRAM (60s health timeout, not parallel).
+- Vector sequential-only under the fixed RAM budget (60s health timeout, not parallel).
 - The tiers are completion-style models served through `/completion`: after answering they keep
   generating the next turn ("Human: ..."), so every raw output contains model noise that must be
   trimmed before scoring (SPEC §5.1).

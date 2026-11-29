@@ -97,7 +97,7 @@ def cascade_verified(task: str, content_by_tier: dict, latency_by_tier: dict, fn
 
     `switch_ms` optionally maps a tier to the measured cost of making it
     resident (evict the current tier + load the next one; see
-    harness/measure_switch.ps1). Only one tier fits in VRAM, so every
+    harness/measure_switch.ps1). Only one tier fits in memory, so every
     escalation really does pay that price - without it the cascade numbers are
     optimistic.
     """

@@ -61,7 +61,13 @@ def bootstrap_ci(vals, rng, paired_with=None):
 
 
 def main():
-    all_rows = load(BASE / "scoring" / "scores_v2.jsonl")
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scores", default=str(BASE / "scoring" / "scores_v2.jsonl"))
+    ap.add_argument("--out", default=str(BASE / "analysis" / "baselines.md"))
+    ap.add_argument("--json", default=str(BASE / "analysis" / "baselines.json"))
+    args = ap.parse_args()
+    all_rows = load(args.scores)
     rows = [r for r in all_rows if r.get("split") != "train"]
     switch_ms = load_switch_costs(BASE / "harness" / "switch_cost.json")
     rng_floor = random.Random(0)
@@ -169,17 +175,20 @@ def main():
     cq = [v[2] for v in outcomes["verified cascade (+ recorded switch)"]]
     uq = [v[2] for v in outcomes["always-ultra"]]
     d_mean, d_lo, d_hi = bootstrap_ci(cq, rng, paired_with=uq)
+    verdict = ("the interval includes zero, so the quality advantage over "
+               "always-ultra is not established at n=54" if d_lo <= 0 <= d_hi else
+               "the interval excludes zero, so the quality difference from "
+               "always-ultra is established at n=54")
     out.append(f"\nPaired bootstrap difference (cascade - always-ultra): {d_mean:+.3f} "
-               f"95% CI [{d_lo:+.3f}, {d_hi:+.3f}] — the interval includes zero, so the "
-               "quality advantage over always-ultra is not established at n=54.\n")
+               f"95% CI [{d_lo:+.3f}, {d_hi:+.3f}] — {verdict}.\n")
     snap["paired_cascade_minus_ultra"] = {"mean": round(d_mean, 6),
                                           "ci": [round(d_lo, 6), round(d_hi, 6)]}
 
     text = "\n".join(out) + "\n"
-    (BASE / "analysis" / "baselines.md").write_text(text, encoding="utf-8")
-    (BASE / "analysis" / "baselines.json").write_text(json.dumps(snap, indent=1, sort_keys=True), encoding="utf-8")
+    pathlib.Path(args.out).write_text(text, encoding="utf-8")
+    pathlib.Path(args.json).write_text(json.dumps(snap, indent=1, sort_keys=True), encoding="utf-8")
     print(text)
-    print("wrote analysis/baselines.md and analysis/baselines.json")
+    print(f"wrote {args.out} and {args.json}")
 
 
 if __name__ == "__main__":

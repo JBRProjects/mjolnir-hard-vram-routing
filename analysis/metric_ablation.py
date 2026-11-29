@@ -14,8 +14,12 @@ post-hoc metric choices.
 
 Usage: python analysis/metric_ablation.py
    -> analysis/metric_ablation.md, analysis/metric_ablation.json
+   python analysis/metric_ablation.py --oracle harness/oracle_v2_fewshot.jsonl \
+       --scores scoring/scores_v2_fewshot.jsonl \
+       --out analysis/metric_ablation_fewshot.md \
+       --json analysis/metric_ablation_fewshot.json
 """
-import collections, json, pathlib, sys
+import argparse, collections, json, pathlib, sys
 
 BASE = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE))
@@ -39,6 +43,13 @@ def mean(v):
     return sum(v) / len(v) if v else 0.0
 
 
+def _rel(p):
+    try:
+        return p.resolve().relative_to(BASE).as_posix()
+    except ValueError:
+        return p.as_posix()
+
+
 def score_row(row, tier_entry, strict, repair):
     if tier_entry.get("error"):
         return 0.0
@@ -54,8 +65,16 @@ def score_row(row, tier_entry, strict, repair):
 
 
 def main():
-    oracle = load(BASE / "harness" / "oracle_v2.jsonl")
-    committed = {r["id"]: r for r in load(BASE / "scoring" / "scores_v2.jsonl")}
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--oracle", default=str(BASE / "harness" / "oracle_v2.jsonl"))
+    ap.add_argument("--scores", default=str(BASE / "scoring" / "scores_v2.jsonl"))
+    ap.add_argument("--out", default=str(BASE / "analysis" / "metric_ablation.md"))
+    ap.add_argument("--json", default=str(BASE / "analysis" / "metric_ablation.json"))
+    args = ap.parse_args()
+    oracle_p = pathlib.Path(args.oracle)
+    scores_p = pathlib.Path(args.scores)
+    oracle = load(oracle_p)
+    committed = {r["id"]: r for r in load(scores_p)}
     results = {}
     for name, strict, repair in VARIANTS:
         per_tier = collections.defaultdict(list)
@@ -93,8 +112,8 @@ def main():
             drift += 1
 
     out = ["## Metric-v2 ablations on the committed oracle (no new generation)\n",
-           f"Input: `harness/oracle_v2.jsonl` ({len(oracle)} prompts x 3 tiers). "
-           f"Standard-variant drift against `scoring/scores_v2.jsonl`: **{drift}** tier-runs.\n",
+           f"Input: `{_rel(oracle_p)}` ({len(oracle)} prompts x 3 tiers). "
+           f"Standard-variant drift against `{_rel(scores_p)}`: **{drift}** tier-runs.\n",
            "| variant | turbo | vector | ultra | changed tier-runs vs standard |",
            "|---|---|---|---|---|"]
     snap = {"prompts": len(oracle), "standard_drift": drift, "variants": {}}
@@ -118,11 +137,11 @@ def main():
             ts = results[name]["task"][task]
             out.append(f"| {name} | {task} | {ts['turbo']:.3f} | {ts['vector']:.3f} | {ts['ultra']:.3f} |")
     text = "\n".join(out) + "\n"
-    (BASE / "analysis" / "metric_ablation.md").write_text(text, encoding="utf-8")
-    (BASE / "analysis" / "metric_ablation.json").write_text(
+    pathlib.Path(args.out).write_text(text, encoding="utf-8")
+    pathlib.Path(args.json).write_text(
         json.dumps(snap, indent=1, sort_keys=True), encoding="utf-8")
     print(text)
-    print(f"wrote analysis/metric_ablation.md and analysis/metric_ablation.json "
+    print(f"wrote {args.out} and {args.json} "
           f"(standard drift={drift})")
     return 1 if drift else 0
 

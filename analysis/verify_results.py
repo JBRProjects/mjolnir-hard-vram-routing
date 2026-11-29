@@ -51,6 +51,10 @@ def main():
     ap.add_argument("--oracle", default=str(BASE / "harness" / "oracle_v2.jsonl"))
     ap.add_argument("--scores", default=str(BASE / "scoring" / "scores_v2.jsonl"))
     ap.add_argument("--snapshot", default=str(BASE / "analysis" / "results.json"))
+    ap.add_argument("--cascade-onpolicy",
+                    default=str(BASE / "harness" / "cascade_onpolicy.jsonl"))
+    ap.add_argument("--cascade-snapshot",
+                    default=str(BASE / "analysis" / "cascade_results.json"))
     ap.add_argument("--rescore", action="store_true",
                     help="also re-run scoring/score.py on the committed oracle and compare the scores")
     args = ap.parse_args()
@@ -86,8 +90,8 @@ def main():
           f"({recomputed['prompts']} prompts, {len(recomputed['policies'])} policies)")
 
     # On-policy cascade snapshot (issue #2), when the live data is present.
-    cascade_rows = BASE / "harness" / "cascade_onpolicy.jsonl"
-    cascade_snap = BASE / "analysis" / "cascade_results.json"
+    cascade_rows = pathlib.Path(args.cascade_onpolicy)
+    cascade_snap = pathlib.Path(args.cascade_snapshot)
     if cascade_rows.exists() and cascade_snap.exists():
         import report_cascade
         with tempfile.TemporaryDirectory() as td:
@@ -95,7 +99,8 @@ def main():
             js = pathlib.Path(td) / "cascade_results.json"
             argv = sys.argv
             sys.argv = ["report_cascade.py", "--onpolicy", str(cascade_rows),
-                        "--scores", args.scores, "--out", str(md), "--json", str(js)]
+                        "--scores", args.scores, "--oracle", args.oracle,
+                        "--out", str(md), "--json", str(js)]
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
                     report_cascade.main()

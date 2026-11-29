@@ -1,0 +1,200 @@
+{
+ "ablation": [
+  {
+   "agreement": 0.9074074074074074,
+   "capture": -39.28571428571416,
+   "cost_ms": 16524.394950002144,
+   "n_features": 2,
+   "quality": 0.8410493827160493,
+   "subset": "length only"
+  },
+  {
+   "agreement": 0.9074074074074074,
+   "capture": -39.28571428571416,
+   "cost_ms": 16524.394950002144,
+   "n_features": 3,
+   "quality": 0.8410493827160493,
+   "subset": "task keywords only"
+  },
+  {
+   "agreement": 0.9074074074074074,
+   "capture": -39.28571428571416,
+   "cost_ms": 16524.394950002144,
+   "n_features": 2,
+   "quality": 0.8410493827160493,
+   "subset": "surface ratios only"
+  },
+  {
+   "agreement": 0.8888888888888888,
+   "capture": -39.28571428571416,
+   "cost_ms": 16927.85144259418,
+   "n_features": 7,
+   "quality": 0.8410493827160493,
+   "subset": "all features"
+  }
+ ],
+ "frontier": [
+  {
+   "cost_ms": 42805.697,
+   "lambda": 0.0,
+   "mix": {
+    "turbo": 0,
+    "ultra": 0,
+    "vector": 54
+   },
+   "quality": 0.896605
+  },
+  {
+   "cost_ms": 31364.239,
+   "lambda": 0.05,
+   "mix": {
+    "turbo": 41,
+    "ultra": 0,
+    "vector": 13
+   },
+   "quality": 0.841049
+  },
+  {
+   "cost_ms": 17071.668,
+   "lambda": 0.1,
+   "mix": {
+    "turbo": 52,
+    "ultra": 0,
+    "vector": 2
+   },
+   "quality": 0.841049
+  },
+  {
+   "cost_ms": 16524.395,
+   "lambda": 0.2,
+   "mix": {
+    "turbo": 54,
+    "ultra": 0,
+    "vector": 0
+   },
+   "quality": 0.841049
+  },
+  {
+   "cost_ms": 16524.395,
+   "lambda": 0.4,
+   "mix": {
+    "turbo": 54,
+    "ultra": 0,
+    "vector": 0
+   },
+   "quality": 0.841049
+  },
+  {
+   "cost_ms": 16524.395,
+   "lambda": 0.8,
+   "mix": {
+    "turbo": 54,
+    "ultra": 0,
+    "vector": 0
+   },
+   "quality": 0.841049
+  },
+  {
+   "cost_ms": 16524.395,
+   "lambda": 1.6,
+   "mix": {
+    "turbo": 54,
+    "ultra": 0,
+    "vector": 0
+   },
+   "quality": 0.841049
+  }
+ ],
+ "oracle_distribution": {
+  "turbo": 168,
+  "ultra": 3,
+  "vector": 9
+ },
+ "per_task_quality": {
+  "code_gen": {
+   "turbo": 0.9125,
+   "ultra": 0.923611,
+   "vector": 0.973611
+  },
+  "factual_qa": {
+   "turbo": 0.866667,
+   "ultra": 0.866667,
+   "vector": 0.883333
+  },
+  "reasoning": {
+   "turbo": 0.916667,
+   "ultra": 0.8,
+   "vector": 0.966667
+  }
+ },
+ "policies": {
+  "cascade (confidence gate)": {
+   "capture_pct": -42.857,
+   "cost_ms": 26981.92,
+   "quality": 0.859568
+  },
+  "cascade (verified gate + tier switch)": {
+   "capture_pct": -71.429,
+   "cost_ms": 30226.813,
+   "quality": 0.847222
+  },
+  "cascade (verified gate)": {
+   "capture_pct": -71.429,
+   "cost_ms": 29390.887,
+   "quality": 0.847222
+  },
+  "heuristic": {
+   "capture_pct": 0.0,
+   "cost_ms": 40886.093,
+   "quality": 0.878086
+  },
+  "learned": {
+   "capture_pct": -85.714,
+   "cost_ms": 16890.149,
+   "quality": 0.841049
+  },
+  "learned (cost-aware, budgeted)": {
+   "capture_pct": -85.714,
+   "cost_ms": 31364.239,
+   "quality": 0.841049
+  },
+  "oracle": {
+   "capture_pct": 100.0,
+   "cost_ms": 18415.52,
+   "quality": 0.921296
+  },
+  "random": {
+   "capture_pct": 0.0,
+   "cost_ms": 37814.549,
+   "quality": 0.878086
+  }
+ },
+ "prompts": 180,
+ "test_prompts": 54,
+ "tiers": {
+  "turbo": {
+   "avg_latency_s": 16.671,
+   "avg_tok_per_s": 1.5431,
+   "errors": 0,
+   "median_latency_s": 16.292,
+   "p90_latency_s": 26.678,
+   "runs": 180
+  },
+  "ultra": {
+   "avg_latency_s": 31.596,
+   "avg_tok_per_s": 1.1333,
+   "errors": 0,
+   "median_latency_s": 32.355,
+   "p90_latency_s": 51.623,
+   "runs": 180
+  },
+  "vector": {
+   "avg_latency_s": 37.099,
+   "avg_tok_per_s": 1.002,
+   "errors": 0,
+   "median_latency_s": 34.207,
+   "p90_latency_s": 55.658,
+   "runs": 180
+  }
+ }
+}

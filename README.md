@@ -1,9 +1,9 @@
-# MJØLNIR: Memory-constrained Joint Orchestration of Layered Neural Inference Runtimes under Hard VRAM Budgets
+# MJØLNIR: Memory-constrained Joint Orchestration of Layered Neural Inference Runtimes under Hard RAM Budgets
 
 > *Whosoever routes this query, if he be worthy, shall possess the power of Thor - measured, not simulated.*
-> Cost-aware per-query routing across heterogeneous local model tiers on fixed-VRAM hardware.
+> Cost-aware per-query routing across heterogeneous local model tiers on fixed-memory hardware (CPU-only engine).
 
-Working paper title: *The Metric Decides: Measurement Lessons from Cost-Aware Routing Across Heterogeneous Local Model Tiers under a Fixed VRAM Budget* (`PAPER.md`, LaTeX in `paper.tex`)
+Working paper title: *The Metric Decides: Measurement Lessons from Cost-Aware Routing Across Heterogeneous Local Model Tiers under a Hard RAM Budget* (`PAPER.md`, LaTeX in `paper.tex`)
 
 ## One-line pitch
 
@@ -17,7 +17,7 @@ Given a fixed, small memory budget and locally-hosted models with very different
 | vector | qwen3 8B (6 shards) | dense + YaRN 4x, dequant-bound 64.1% | 131072 |
 | ultra | qwen35 9B (7 shards) | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 1048576 |
 
-Single consumer GPU (~4GB VRAM class). Uniform HTTP interface: `GET /health`, `POST /completion`, `POST /v1/chat/completions` (default ports 8080/8081/8082).
+One CPU-only local engine under a fixed system-RAM budget (~34 GB total on the testbed laptop; the NVIDIA T500 GPU is present but unused by the engine). Uniform HTTP interface: `GET /health`, `POST /completion`, `POST /v1/chat/completions` (default ports 8080/8081/8082).
 
 ## Repo layout
 
@@ -75,25 +75,46 @@ The cycle-1 metric is still available for comparison: `--metric legacy`.
 
 ## Repro
 
-Cycle 2 (current: format-neutral metric, 180 distinct eval items):
+Primary collection (few-shot framing + strict matching, 2026-11-28; the legacy
+bare-prompt cycle-2 data is kept for comparison):
 
 ```bash
 python eval_prompts/build_prompts_v2.py          # -> eval_prompts/prompts_v2.jsonl
-# live collection: one tier resident at a time (4GB VRAM class), uniform eval operating point
+# live collection: one tier resident at a time (fixed RAM budget), uniform eval operating point
 powershell -File harness/run_cycle2.ps1           # turbo -> vector -> ultra -> merge
-python scoring/score.py --in harness/oracle_v2.jsonl --out scoring/scores.jsonl --metric v2
-python router/learned.py
-python analysis/make_plot.py
+#   -> harness/oracle_v2_fewshot.jsonl ; -Framing raw -> harness/oracle_v2.jsonl
+python scoring/score.py --in harness/oracle_v2_fewshot.jsonl \
+    --out scoring/scores_v2_fewshot.jsonl --metric v2 --match strict
+python analysis/check_fewshot.py                 # integrity audit
+python analysis/framing_compare.py               # raw vs framed quality / answer shape
+python analysis/report.py --in harness/oracle_v2_fewshot.jsonl \
+    --scores scoring/scores_v2_fewshot.jsonl --out analysis/report_fewshot.md \
+    --json analysis/results_fewshot.json
+python router/learned.py --scores scoring/scores_v2_fewshot.jsonl
+python analysis/make_plot.py --scores scoring/scores_v2_fewshot.jsonl
 ```
 
-On-policy cascade (issue #2, needs the live GPU and `harness/switch_cost.json`):
+**Prompt framing matters.** The tiers are served through raw `/completion` and
+behave like base-style continuers: with a bare prompt, vector invents follow-up
+Q&A and ultra emits multiple-choice quizzes, which the lenient matcher then
+partly credited. `/v1/chat/completions` on this engine does **not** apply a chat
+template (system messages are ignored), so a system prompt cannot fix it.
+`harness/prompt_format.py` therefore wraps each task prompt in a two-example
+answer frame and returns turn-end stop tokens. Both harnesses default to
+`--framing fewshot`; `--framing raw` reproduces the legacy cycle-2 collection
+(`harness/oracle_v2.jsonl`), which is kept for comparison only.
+
+On-policy cascade on the primary data (needs the live engine and
+`harness/switch_cost.json`):
 
 ```bash
-powershell -File harness/run_cascade.ps1          # held-out test split, real tier switches
-# equivalent Python driver:
-python harness/run_cascade.py --split test --out harness/cascade_onpolicy.jsonl
-python analysis/report_cascade.py --onpolicy harness/cascade_onpolicy.jsonl
-# -> analysis/cascade_report.md + analysis/cascade_results.json
+powershell -File harness/run_cascade.ps1 -Framing fewshot -Match strict
+# -> harness/cascade_onpolicy_fewshot_strict.jsonl
+python analysis/report_cascade.py \
+    --onpolicy harness/cascade_onpolicy_fewshot_strict.jsonl \
+    --scores scoring/scores_v2_fewshot.jsonl \
+    --out analysis/cascade_report_fewshot_strict.md \
+    --json analysis/cascade_results_fewshot_strict.json
 ```
 
 The on-policy harness starts with turbo resident, generates, runs the task
@@ -108,7 +129,7 @@ Cycle 1 (legacy prompt set and metric):
 
 ```bash
 python eval_prompts/build_prompts.py
-# live collection: one tier resident at a time (4GB VRAM class), uniform eval operating point
+# live collection: one tier resident at a time (fixed RAM budget), uniform eval operating point
 powershell -File harness/bringup.ps1 -Tier turbo  -EvalCtx 2048   # wait for HEALTHY
 python harness/run_oracle.py --prompts eval_prompts/prompts.jsonl --out harness/oracle_turbo.jsonl  --tiers turbo  --n-predict 128 --timeout 300
 powershell -File harness/bringup.ps1 -Tier turbo -Kill

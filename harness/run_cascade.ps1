@@ -17,25 +17,33 @@ param(
     [int]$Timeout = 600,
     [int]$Limit = 0,
     [switch]$Mock,
+    [ValidateSet("fewshot", "raw")][string]$Framing = "fewshot",
+    [ValidateSet("lenient", "strict")][string]$Match = "lenient",
     [string]$Out = ""
 )
 $ErrorActionPreference = "Continue"
 $ROOT = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $ROOT
+$suffix = $(if ($Mock) { "_smoke" } elseif ($Framing -ne "raw") { "_$Framing" } else { "" })
+if (-not $Mock -and $Match -eq "strict") { $suffix += "_strict" }
 if (-not $Out) {
-    $Out = Join-Path $ROOT ("harness\cascade_onpolicy" + $(if ($Mock) { "_smoke" } else { "" }) + ".jsonl")
+    $Out = Join-Path $ROOT ("harness\cascade_onpolicy" + $suffix + ".jsonl")
 }
-$suffix = $(if ($Mock) { "_smoke" } else { "" })
 
-Write-Output "[cascade] $(Get-Date -Format o) split=$Split mock=$Mock -> $Out"
+Write-Output "[cascade] $(Get-Date -Format o) split=$Split mock=$Mock framing=$Framing match=$Match -> $Out"
 $hargs = @("harness\run_cascade.py", "--split", $Split, "--out", $Out,
-           "--eval-ctx", $EvalCtx, "--n-predict", $NPredict, "--timeout", $Timeout)
+           "--eval-ctx", $EvalCtx, "--n-predict", $NPredict, "--timeout", $Timeout,
+           "--framing", $Framing, "--match", $Match)
 if ($Mock) { $hargs += "--mock" }
 if ($Limit -gt 0) { $hargs += @("--limit", $Limit) }
 python @hargs
 if ($LASTEXITCODE -ne 0) { Write-Output "[cascade] harness failed"; exit 1 }
 
-python "analysis\report_cascade.py" --onpolicy $Out `
+$primary = (-not $Mock) -and ($Framing -eq "fewshot") -and ($Match -eq "strict")
+$scores = $(if ($primary) { "scoring\scores_v2_fewshot.jsonl" } else { "scoring\scores_v2.jsonl" })
+$oracle = $(if ($primary) { "harness\oracle_v2_fewshot.jsonl" } else { "harness\oracle_v2.jsonl" })
+
+python "analysis\report_cascade.py" --onpolicy $Out --scores $scores --oracle $oracle `
     --out (Join-Path $ROOT "analysis\cascade_report$suffix.md") `
     --json (Join-Path $ROOT "analysis\cascade_results$suffix.json")
 if ($LASTEXITCODE -ne 0) { Write-Output "[cascade] report failed"; exit 1 }

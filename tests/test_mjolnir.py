@@ -256,10 +256,50 @@ def test_prompt_set():
     check("ids unique", len(splits) == 180)
 
 
+def test_prompt_format():
+    print("prompt framing")
+    from harness.prompt_format import (format_prompt, COMMON_STOP,
+                                       EXAMPLE_QUESTIONS, FACTUAL_TMPL,
+                                       REASON_TMPL, CODE_TMPL)
+    q = "Which language did Guido van Rossum create?"
+    text, stop = format_prompt({"task": "factual_qa", "prompt": q})
+    check("factual keeps the question", q in text)
+    check("factual has two worked examples", text.count("Question:") == 3)
+    check("factual asks for the answer", text.rstrip().endswith("Answer:"))
+    check("stop list includes turn ends", "<|endoftext|>" in stop and "</s>" in stop)
+    check("stop list cuts invented questions", "\nQuestion:" in stop)
+
+    rtext, rstop = format_prompt({"task": "reasoning", "prompt": "What is 2+2?"})
+    check("reasoning ends with Work:", rtext.rstrip().endswith("Work:"))
+    check("reasoning stop has no code fence", "```" not in rstop)
+
+    ctext, cstop = format_prompt({"task": "code_gen", "prompt": "Write f(x)."})
+    check("code opens a python fence", ctext.rstrip().endswith("```python"))
+    check("code stops at the closing fence", "```" in cstop)
+
+    raw, raw_stop = format_prompt({"task": "factual_qa", "prompt": q}, framing="raw")
+    check("raw framing is the bare prompt", raw == q and raw_stop == [])
+    check("common stop list is not mutated", "```" not in COMMON_STOP)
+
+    brace = format_prompt({"task": "code_gen", "prompt": "Return {a: 1}."})[0]
+    check("braces in prompts survive", "Return {a: 1}." in brace)
+
+    all_tmpl = FACTUAL_TMPL + REASON_TMPL + CODE_TMPL
+    check("example list matches templates",
+          all(eq in all_tmpl for eq in EXAMPLE_QUESTIONS))
+    prompts = [r["prompt"] for r in
+               (json.loads(l) for l in
+                (BASE / "eval_prompts" / "prompts_v2.jsonl").read_text(encoding="utf-8").splitlines()
+                if l.strip())]
+    contaminated = [eq for eq in EXAMPLE_QUESTIONS
+                    if any(eq in p for p in prompts)]
+    check("no worked example is an eval item", not contaminated, str(contaminated))
+
+
 def main():
     for t in (test_trim, test_extract_answer, test_extract_code, test_repair_code,
               test_exec, test_scorer_v2, test_routers, test_judge_clients,
-              test_onpolicy_cascade, test_prompt_set):
+              test_onpolicy_cascade, test_prompt_set, test_prompt_format):
         t()
     if FAILS:
         print(f"\n{len(FAILS)} FAILURES: {FAILS}")

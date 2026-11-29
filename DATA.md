@@ -8,7 +8,7 @@ kept in the repository.
 
 ## Machine and operating point
 
-* single NVIDIA T500, 4 GB VRAM class; one tier resident at a time
+* one laptop, CPU-only inference engine, fixed system-RAM budget (~34 GB total); one tier resident at a time
   (vector/ultra are sequential-only under 4 GB — see SPEC §12 / RESULTS "Failure log");
 * uniform evaluation operating point for every tier and every cycle:
   `-c 2048 -b 256 -ub 256 -t 4 -tb 4 -np 1`, temperature 0, `n_predict` 128,
@@ -26,26 +26,34 @@ kept in the repository.
 | `harness/oracle_turbo.jsonl` | 1 | cycle-1 turbo pass (solo-tier file) |
 | `harness/oracle_vector.jsonl` | 1 | cycle-1 vector pass |
 | `harness/oracle_ultra.jsonl` | 1 | cycle-1 ultra pass |
-| `harness/oracle_v2.jsonl` | 2 | merged cycle-2 oracle, 180 distinct prompts x 3 tiers (540 runs, zero errors) |
-| `harness/oracle_v2_turbo.jsonl` | 2 | cycle-2 turbo pass |
-| `harness/oracle_v2_vector.jsonl` | 2 | cycle-2 vector pass |
-| `harness/oracle_v2_ultra.jsonl` | 2 | cycle-2 ultra pass |
+| `harness/oracle_v2.jsonl` | 2 | merged cycle-2 oracle, 180 distinct prompts x 3 tiers (540 runs, zero errors); **raw framing** (bare prompt) |
+| `harness/oracle_v2_turbo.jsonl` | 2 | cycle-2 turbo pass (raw framing) |
+| `harness/oracle_v2_vector.jsonl` | 2 | cycle-2 vector pass (raw framing) |
+| `harness/oracle_v2_ultra.jsonl` | 2 | cycle-2 ultra pass (raw framing) |
+| `harness/oracle_v2_fewshot.jsonl` | 3 | merged re-collection with the two-example task frame + stop tokens (540 runs) |
+| `harness/oracle_v2_fewshot_turbo.jsonl` | 3 | few-shot turbo pass |
+| `harness/oracle_v2_fewshot_vector.jsonl` | 3 | few-shot vector pass |
+| `harness/oracle_v2_fewshot_ultra.jsonl` | 3 | few-shot ultra pass |
 
-Row format: `{id, task, prompt, reference, split, fn, tests, tiers}` where
-`tests` holds the unit tests of a code item (args + expected value) and each
-tier entry holds `{content, latency_ms, tokens_cached, timings, error}`.
+Row format: `{id, task, prompt, reference, split, fn, tests, framing, tiers}`
+where `tests` holds the unit tests of a code item (args + expected value),
+`framing` is `raw`, `fewshot` or `mock`, and each tier entry holds
+`{content, latency_ms, tokens_cached, timings, error}`.
 `latency_ms` is wall-clock around the HTTP request, `timings` is the engine's own
 report (`predicted_per_second` etc.).
 
-Reproduction: `powershell -File harness/run_cycle2.ps1` (cycle 2),
-`harness/run_oracle.py` + `harness/merge_tiers.py` (cycle 1).
+Reproduction: `powershell -File harness/run_cycle2.ps1` (few-shot framing,
+cycle 3), `-Framing raw` for the cycle-2 file, `harness/run_oracle.py` +
+`harness/merge_tiers.py` (cycle 1).
 
 ## Scores (metric output)
 
 | file | produced by |
 |---|---|
 | `scoring/scores.jsonl` | `scoring/score.py --in harness/oracle.jsonl --metric legacy` (cycle-1 metric) |
-| `scoring/scores_v2.jsonl` | `scoring/score.py --in harness/oracle_v2.jsonl --metric v2` (cycle-2 data, metric v2) |
+| `scoring/scores_v2.jsonl` | `scoring/score.py --in harness/oracle_v2.jsonl --metric v2` (legacy bare-prompt data, lenient matching) |
+| `scoring/scores_v2_fewshot.jsonl` | primary: `--in harness/oracle_v2_fewshot.jsonl --metric v2 --match strict` (few-shot framing, strict matching) |
+| `scoring/scores_v2_fewshot_lenient.jsonl` | same collection with `--match lenient` (ablation only) |
 | `scoring/scores_v2_legacy.jsonl` | cycle-1 completions re-scored under metric v2 with the reconstructed gold (`eval_prompts/legacy_gold.json`) — the metric ablation |
 | `scoring/scores_v2_judge.jsonl` | `scoring/score.py --judge-kind completion ...` (legacy cycle-2 negative result) |
 | `scoring/scores_v2_judge_chat.jsonl` | `--judge-kind chat --judge-mode all` (local tier, chat template applied; 60 calls, 29 parsable) |
@@ -70,11 +78,18 @@ detail and the judge verdict when available.
 |---|---|
 | `router/learned_preds.jsonl` | learned router predictions per test id (`{id, pred, oracle}`) |
 | `router/budget_curve.json` | cost-aware learned router's quality/cost frontier (`lambda` sweep) |
-| `analysis/results.json` | machine-readable snapshot of every published number (see "Verification") |
-| `analysis/baselines.md` | missing single-tier / static-rule baselines with bootstrap CIs |
-| `analysis/baselines.json` | machine-readable snapshot of the baseline/CI table |
-| `analysis/metric_ablation.md` | strict-matching and no-repair re-scores of the committed raw completions |
-| `analysis/metric_ablation.json` | machine-readable snapshot of the metric ablation |
+| `analysis/results.json` | machine-readable snapshot of the legacy bare-prompt numbers |
+| `analysis/results_fewshot.json` | primary snapshot of the few-shot re-collection (strict matching) |
+| `analysis/report_fewshot.md` | full report regenerated from the few-shot data (`analysis/report.py`) |
+| `analysis/baselines.md` | legacy bare-prompt baselines with bootstrap CIs |
+| `analysis/baselines.json` | machine-readable snapshot of the legacy baseline/CI table |
+| `analysis/baselines_fewshot.md` | baselines with bootstrap CIs on the primary few-shot data |
+| `analysis/baselines_fewshot.json` | machine-readable snapshot of the primary baseline/CI table |
+| `analysis/metric_ablation_fewshot.md` | strict / no-repair ablation on the primary few-shot data |
+| `analysis/metric_ablation_fewshot.json` | machine-readable snapshot of that ablation |
+| `analysis/framing_compare.md` | raw bare-prompt vs few-shot framing audit (quality and answer shape) |
+| `analysis/framing_compare.json` | machine-readable snapshot of the framing audit |
+| `analysis/check_fewshot.json` | integrity audit of the few-shot re-collection (completeness, no leakage, quality) |
 | `analysis/table.md` | policy comparison, per-task quality, oracle distribution, frontier |
 | `analysis/report.md` | the full report regenerated from live data (`analysis/report.py`) |
 | `analysis/cost_quality.png` | the cost-vs-quality plot (core figure) |
@@ -84,7 +99,10 @@ detail and the judge verdict when available.
 
 | file | produced by |
 |---|---|
-| `harness/cascade_onpolicy.jsonl` | `harness/run_cascade.ps1` (live; one request = one cascade path) |
+| `harness/cascade_onpolicy.jsonl` | `harness/run_cascade.ps1` (legacy bare-prompt live run) |
+| `harness/cascade_onpolicy_fewshot_strict.jsonl` | primary live cascade: `run_cascade.ps1 -Framing fewshot -Match strict` |
+| `analysis/cascade_report_fewshot_strict.md` | on-policy vs off-policy on the primary data |
+| `analysis/cascade_results_fewshot_strict.json` | machine-readable snapshot of the primary cascade comparison |
 | `analysis/cascade_report.md` | `analysis/report_cascade.py` (on-policy vs off-policy, same prompts) |
 | `analysis/cascade_results.json` | machine-readable snapshot of that comparison |
 
@@ -93,7 +111,7 @@ final_tier, final_quality, gen_ms, switch_ms, reset_ms, setup_ms, total_ms,
 total_with_reset_ms}`. Each `attempts` entry holds `{tier, latency_ms, load_ms,
 accepted, quality, error, content, timings}`: `latency_ms` is wall-clock around
 the HTTP generation, `load_ms` is the measured eviction+resident-load time when
-the tier was switched into VRAM (zero for the first tier of a request),
+the tier was switched into memory (zero for the first tier of a request),
 `accepted` is the runtime verifier verdict, and `quality` is metric-v2 on the
 actual generated output. `reset_ms` is the cost of making turbo resident again
 before the next request; `setup_ms` is the very first load of the run. Neither

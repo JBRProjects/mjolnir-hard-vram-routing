@@ -1,7 +1,7 @@
 # measure_switch.ps1 - measure the cost of switching the resident tier.
 #
 # The evaluation runs one tier at a time (vector/ultra are sequential-only under
-# ~4GB VRAM), so a cascade that escalates has to EVICT the current tier and
+# fixed RAM budget), so a cascade that escalates has to EVICT the current tier and
 # load the next one. That eviction+load cost is paid per escalation and is not
 # in the latency of a generation, so the off-policy cascade numbers in
 # RESULTS.md are optimistic unless it is measured.

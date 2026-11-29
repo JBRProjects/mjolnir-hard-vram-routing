@@ -1,6 +1,6 @@
 # Adaptive Model Routing Under Hard Memory Constraints
 
-**Working title:** *Cost-Aware Routing Across Heterogeneous Local Model Tiers on Fixed-VRAM Hardware*
+**Working title:** *Cost-Aware Routing Across Heterogeneous Local Model Tiers under a Hard RAM Budget*
 
 ## 1. One-line pitch
 
@@ -8,7 +8,7 @@ Given a fixed, small memory budget and a set of locally-hosted models with very 
 
 ## 2. Why this is the strongest candidate
 
-Almost all "efficient inference" literature assumes elastic compute: if quality suffers, spin up a bigger GPU. The realistic constraint for personal/edge deployment is the opposite — the memory budget is fixed and small, and the question is how to make the most of a *heterogeneous* stack of models that are already sitting on disk. This is exactly the situation your turbo/vector/ultra tiers create: three real models with measured, divergent cost profiles (turbo matmul-bound, vector dequant-bound, ultra a hybrid SSM/full-attention architecture with its own bottleneck shape), running on a single consumer GPU (~4GB VRAM class). That's a testbed most academic groups have to fake. You already have it, instrumented, with real per-token timing data.
+Almost all "efficient inference" literature assumes elastic compute: if quality suffers, spin up a bigger GPU. The realistic constraint for personal/edge deployment is the opposite — the memory budget is fixed and small, and the question is how to make the most of a *heterogeneous* stack of models that are already sitting on disk. This is exactly the situation your turbo/vector/ultra tiers create: three real models with measured, divergent cost profiles (turbo matmul-bound, vector dequant-bound, ultra a hybrid SSM/full-attention architecture with its own bottleneck shape), running on a single CPU-only engine under a fixed system-RAM budget. That's a testbed most academic groups have to fake. You already have it, instrumented, with real per-token timing data.
 
 This also avoids the most common failure mode of this kind of project: routing papers that never touch real weights and just simulate a cost model. Yours would be argued from measured numbers on your own inference engine.
 
@@ -21,7 +21,7 @@ Secondary question, if time allows: does routing accuracy degrade gracefully or 
 ## 4. Formalization
 
 - **Tiers:** a set of models `M = {m_1, ..., m_k}` with known/measured cost `c_i` (latency, memory footprint) and unknown-per-query quality `q_i(x)`.
-- **Budget:** hard memory ceiling `B` (VRAM/RAM), which may force some tiers to be swapped rather than resident — this is the part standard MoE/cascade literature usually ignores, and where your turbo/vector/ultra footprint differences already give you real numbers to work with.
+- **Budget:** hard memory ceiling `B` (system RAM here), which may force some tiers to be swapped rather than resident — this is the part standard MoE/cascade literature usually ignores, and where your turbo/vector/ultra footprint differences already give you real numbers to work with.
 - **Router:** a function `r(x) -> i` choosing a tier before generation begins (cheap, since it must not dominate the cost it's trying to save).
 - **Objective:** minimize expected cost subject to a quality floor, or equivalently maximize quality subject to a latency/memory budget — report both framings, since reviewers will ask for the one you didn't pick.
 - **Oracle upper bound:** for each query in your eval set, the best tier *in hindsight* (ran all tiers, picked the best quality-per-cost) — this is your ceiling, and the gap between your router and it is your main result.

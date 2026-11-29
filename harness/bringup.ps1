@@ -1,5 +1,5 @@
 # bringup.ps1 - start/stop one MJOLNIR tier server (jayvis_server.exe) and wait for health.
-# Runs each tier SOLO: vector/ultra are sequential-only under ~4GB VRAM (RESULTS failure log),
+# Runs each tier SOLO: vector/ultra are sequential-only under the fixed RAM budget (RESULTS failure log),
 # so never call start for two tiers without stopping the previous one first.
 # Usage:
 #   powershell -File harness\bringup.ps1 -Tier turbo [-TimeoutSec 240]   # start turbo on 8080, wait health
@@ -61,7 +61,7 @@ $argsList = @(
     "--defrag-thold", "0.1", "--cache-reuse", "256",
     "-fit", "off", "--flash-attn", "on"
 )
-Write-Output ("[bringup] start {0} port {1} ctx {2} free_vram={3}MB log={4}" -f $Tier, $port, $ctxUsed, $freeMb, $log)
+Write-Output ("[bringup] start {0} port {1} ctx {2} gpu_free_mb={3}MB log={4}" -f $Tier, $port, $ctxUsed, $freeMb, $log)
 $proc = Start-Process -FilePath $exe -ArgumentList $argsList -WorkingDirectory $CORE `
     -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -WindowStyle Hidden
 $deadline = (Get-Date).AddSeconds($TimeoutSec)
@@ -71,9 +71,9 @@ while ((Get-Date) -lt $deadline) {
         $r = Invoke-WebRequest -Uri "http://127.0.0.1:$port/health" -TimeoutSec 2 -UseBasicParsing
         if ($r.StatusCode -eq 200) {
             Start-Sleep -Seconds 2
-            $vram = "n/a"
-            try { $vram = (nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits) } catch { }
-            Write-Output ("[bringup] {0} HEALTHY port {1} vram_used={2}MB pid={3}" -f $Tier, $port, $vram, $proc.Id)
+            $gpuUsedMb = "n/a"
+            try { $gpuUsedMb = (nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits) } catch { }
+            Write-Output ("[bringup] {0} HEALTHY port {1} gpu_used_mb={2}MB pid={3}" -f $Tier, $port, $gpuUsedMb, $proc.Id)
             exit 0
         }
     } catch { }

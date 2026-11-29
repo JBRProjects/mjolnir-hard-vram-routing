@@ -5,7 +5,7 @@
 \usepackage[hidelinks]{hyperref}
 
 \title{The Metric Decides: Measurement Lessons from Cost-Aware Routing\\
-       Across Heterogeneous Local Model Tiers under a Fixed VRAM Budget}
+       Across Heterogeneous Local Model Tiers under a Hard RAM Budget}
 \author{Anonymous (MJ{\o}lnir project)}
 \date{}
 
@@ -18,30 +18,39 @@ cost/quality/architecture profiles (dense transformer vs hybrid SSM), learn a
 routing policy $r(x) \to \text{tier}$ per query and measure how close it gets to
 the oracle Pareto frontier --- using real hardware numbers.
 
-This paper's main finding is about the \emph{measurement}, not the router. On a
-single NVIDIA T500 laptop GPU (4~GB VRAM) hosting a dense 3B transformer, a
-sharded 8B dense model and a sharded 9B hybrid SSM/attention model, a
-format-sensitive metric made the oracle collapse onto the cheapest tier, and an
-eval set with only 20 distinct items leaked across the train/test split. Both
-produced a clean-looking conclusion: route everything to the cheapest tier.
-Rebuilding the metric around format-neutral extraction and executable unit tests,
-and replacing the eval set with 180 distinct items, reverses it: on 54 held-out
-prompts random routing scores 0.718 and the oracle 0.927; the cheapest tier is no
-longer best on code or reasoning.
+This paper's main finding is about the \emph{measurement}, not the router.
+Across three live collections on a CPU-only local engine with a fixed
+system-RAM budget --- a dense 3B transformer, a sharded 8B dense model and a
+sharded 9B hybrid SSM/attention model --- each measurement repair changed the
+publishable-looking conclusion. Cycle 1 used a format-sensitive metric and an
+eval set of 20 distinct items leaked across the split; it said ``route
+everything to the cheapest tier''. Cycle 2 rebuilt the metric around
+format-neutral extraction and executable unit tests with 180 distinct items;
+on the \emph{bare-prompt} collection that reversed the conclusion (random
+floor 0.718, oracle 0.927, cascade 0.890). A third collection found a larger
+confound: the harness sent bare questions to completion-style tiers, so vector
+invented follow-up Q\&A and ultra emitted multiple-choice quizzes, and the
+lenient matcher credited gold words inside those continuations. This engine's
+chat endpoint ignores system messages, so the instruction had to be delivered
+in the prompt itself. Two worked examples per task plus turn-end stop tokens
+cut outputs from $\sim$400--500 to 74--125 characters and changed strict
+quality from 0.592 / 0.231 / 0.550 to 0.899 / 0.941 / 0.863 for
+turbo / vector / ultra. It reversed the routing result again: on the held-out
+54 prompts the random floor is 0.878 against an oracle ceiling of 0.921,
+always-vector is the best single tier at 0.897, and the verified cascade
+captures \textbf{$-$71.4\%} of the oracle gap. Once models are allowed to
+answer, this eval set is near-saturated and per-query routing has almost no
+headroom to capture.
 
-Against that repaired measurement, a cascade gated on a task-specific verifier
-captures \textbf{82.4\%} of the oracle gap at quality 0.890, and a cost-aware
-learned router reaches the same quality for 4.3~s less. These are modest effects:
-the paired bootstrap difference against always-ultra is $+0.019$ with 95\% CI
-$[-0.056,+0.093]$, and a static task-type table reaches 0.872 at lower cost than
-always-ultra. An on-policy run with real tier eviction reproduces the off-policy
-tier path on 54/54 prompts under greedy decoding --- validating cost accounting,
-not the verifier as an independent claim --- and shows that the recorded latency
-drift is largely machine state. A judge-based secondary metric was explored and
-found unreliable at this scale (chat judge: 29/60 parsable verdicts, kappa
-0.009). We contribute an auditable measurement pipeline, the negative results
-that changed what the paper can claim, and a routing instantiation whose
-headline effect is smaller than the measurement lessons.
+We report the negative results that changed what the paper can claim: a metric
+that measured format, a leaked split, a prompt format that measured
+continuation prior, a saturated held-out gap, judge-based secondary metrics
+that failed (chat judge: 29/60 parsable verdicts, kappa 0.009), and latency
+drift between collection days that is largely machine state. We contribute an
+auditable, integrity-checked measurement pipeline
+(\texttt{analysis/check\_fewshot.py}, \texttt{framing\_compare.py}) and a
+routing instantiation whose headline effect is smaller than the measurement
+lessons.
 \end{abstract}
 
 \section{Introduction}
@@ -89,7 +98,7 @@ random} because it ignores the measured tier profile.
 \paragraph{Mixture-of-experts and limited-memory serving.} Sparse MoE (Shazeer
 et al., 2017) and Switch Transformers (Fedus et al., 2022) route computation
 \emph{inside} a model with identical experts; we route \emph{whole models} per
-query under a fixed VRAM ceiling. LLM in a flash (Alizadeh et al., 2023/2024)
+query under a fixed memory ceiling. LLM in a flash (Alizadeh et al., 2023/2024)
 streams weights under limited memory; we keep whole tiers on disk and make
 residency a routing choice.
 
@@ -105,20 +114,23 @@ query-level routing; the two are natural complements (Section~\ref{sec:future}).
 All tiers are served by one engine through \texttt{GET /health},
 \texttt{POST /completion} and \texttt{POST /v1/chat/completions}. The operating
 point is identical for every tier: \texttt{-c 2048 -b 256 -ub 256 -t 4 -tb 4
--np 1}, temperature 0, \texttt{n\_predict} 128, one tier resident at a time.
+-np 1}, temperature 0, \texttt{n\_predict} 256, one tier resident at a time. The
+engine is CPU-only (GPU flags are accepted as no-ops), so the fixed budget is
+system RAM, not VRAM.
 
 \begin{table}[t]
 \centering\small
-\begin{tabular}{llllrr}
+\begin{tabular}{llllrrr}
 \toprule
-tier & model & architecture & ctx & latency (s) & tok/s \\
+tier & model & architecture & ctx & avg (s) & median (s) & tok/s \\
 \midrule
-turbo & qwen2 3B, one file & dense 36L, matmul-bound & 32,768 & 20.3 & 6.54 \\
-vector & qwen3 8B, 6 shards & dense + YaRN 4x, dequant/IO & 131,072 & 49.6 & 2.67 \\
-ultra & qwen35 9B, 7 shards & hybrid SSM128 + attn/4 + MTP1 & 1,048,576 & 49.9 & 2.59 \\
+turbo & qwen2 3B, one file & dense 36L, matmul-bound & 32,768 & 16.7 & 16.3 & 1.54 \\
+vector & qwen3 8B, 6 shards & dense + YaRN 4x, dequant/IO & 131,072 & 37.1 & 34.2 & 1.00 \\
+ultra & qwen35 9B, 7 shards & hybrid SSM128 + attn/4 + MTP1 & 1,048,576 & 31.6 & 32.4 & 1.13 \\
 \bottomrule
 \end{tabular}
-\caption{Tiers and mean latency/throughput on the v2 prompt set.}
+\caption{Tiers and mean/median latency on the primary framed collection; vector's
+mean includes one 586.7~s server stall on a 50-character output.}
 \end{table}
 
 The tiers differ simultaneously in size, family, training, quantization and
@@ -129,7 +141,7 @@ controlled variable.
 
 Tiers $M=\{m_1,\ldots,m_k\}$ have measured cost $c_i$ (latency, folding in
 generation and switching) and per-query quality $q_i(x)$. Budget $B$ is a hard
-VRAM ceiling permitting only a subset of tiers to be resident, so a tier choice
+RAM ceiling permitting only a subset of tiers to be resident, so a tier choice
 implies a residency cost. A router $r(x)\to i$ is chosen before generation and
 must be cheap relative to it. The objective is maximum quality at a latency
 budget, or minimum cost at a quality floor. The oracle picks the cheapest tier
@@ -223,23 +235,41 @@ variants of the same item on both sides, so the effective sample size was 20.
 The ``route everything to turbo'' conclusion was both a metric artefact and a
 leakage artefact. Cycle 2 replaced the measurement, not the router.
 
-\subsection{Metric tuning remains a limitation}
+\subsection{Prompt framing is the larger confound}
 
 \texttt{repair\_code} moved turbo's cycle-1 code score from 0.517 to 0.800;
-function-name anchoring moved it from 0.662 to 0.827 on live v2 data. These are
-post-hoc fixes made after inspecting outputs. Re-scoring the committed
-completions (\texttt{analysis/metric\_ablation.py}, no new generation) shows
-that strict matching drops factual QA from 0.917 / 0.733 / 0.917 to
-0.383 / 0.300 / 0.133, so the lenient matcher carried most QA headroom;
-without \texttt{repair\_code}, 15 tier-runs change and code_gen falls to
-0.588 / 0.050 / 0.918 from 0.659 / 0.143 / 0.968. Ultra's code score stays high
-without repair, so 0.968 is not mainly a repair artefact. The metric is
-defensible but remains post-hoc tuned and not fully audited.
+function-name anchoring moved it from 0.662 to 0.827 on bare-prompt v2 data.
+Re-scoring the bare-prompt collection showed how much of that was noise: strict
+matching dropped factual QA from 0.917 / 0.733 / 0.917 to 0.383 / 0.300 / 0.133
+and no-repair scoring changed 15 tier-runs. A third collection identified the
+cause: bare questions let vector invent follow-up Q\&A and ultra emit
+multiple-choice quizzes, which the lenient matcher credited. Because this
+engine's chat endpoint ignores system messages, the fix delivers the
+instruction as two worked examples in the prompt plus turn-end stop tokens
+(\texttt{harness/prompt\_format.py}).
+
+\begin{center}\small
+\begin{tabular}{lrrr}
+\toprule
+collection & turbo & vector & ultra & mean chars \\
+\midrule
+bare, lenient & 0.786 & 0.476 & 0.900 & 483 / 497 / 394 \\
+bare, strict & 0.592 & 0.231 & 0.550 & --- \\
+framed, strict & 0.899 & 0.941 & 0.863 & 74 / 108 / 125 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The audit (\texttt{framing\_compare.md}, \texttt{check\_fewshot.json}) finds no
+multi-choice or invented-question continuations after framing, no errors and no
+worked example in the eval set. On the framed data \texttt{repair\_code}
+changes \textbf{zero} runs and strict matching changes only 3/540, so the
+scorer is no longer the sensitive part of the pipeline; the prompt is.
 
 \section{Routing results as an instantiation}
 \label{sec:results}
 
-\subsection{Policy comparison (held-out 54 prompts)}
+\subsection{Policy comparison (held-out 54 prompts, framed strict)}
 
 \begin{table}[t]
 \centering\small
@@ -247,25 +277,26 @@ defensible but remains post-hoc tuned and not fully audited.
 \toprule
 policy & cost (ms) & quality & capture \\
 \midrule
-random & 42,016.9 & 0.718 & 0.0\% (floor) \\
-heuristic & 41,675.5 & 0.444 & $-130.1\%$ \\
-cascade (confidence gate) & 20,757.0 & 0.773 & 26.5\% \\
-cascade (verified gate) & 34,985.9 & \textbf{0.890} & \textbf{82.4\%} \\
-cascade (verified + switch) & 38,329.6 & 0.890 & 82.4\% \\
-learned (oracle-tier classifier) & 21,466.6 & 0.792 & 35.3\% \\
-learned (cost-aware, $\lambda=0.1$) & 30,699.0 & \textbf{0.890} & \textbf{82.4\%} \\
-oracle & 25,737.3 & 0.927 & 100\% (ceiling) \\
+random & 37,814.5 & 0.878 & 0.0\% (floor) \\
+heuristic & 40,886.1 & 0.878 & 0.0\% \\
+cascade (confidence gate) & 26,981.9 & 0.860 & $-42.9\%$ \\
+cascade (verified gate) & 29,390.9 & 0.847 & $-71.4\%$ \\
+cascade (verified + switch) & 30,226.8 & 0.847 & $-71.4\%$ \\
+learned (oracle-tier classifier) & 16,890.1 & 0.841 & $-85.7\%$ \\
+learned (cost-aware, budgeted) & 31,364.2 & 0.841 & $-85.7\%$ \\
+oracle & 18,415.5 & 0.921 & 100\% (ceiling) \\
 \bottomrule
 \end{tabular}
-\caption{Router comparison on the held-out split.}
+\caption{Router comparison on the held-out split, primary framed collection.}
 \end{table}
 
-The heuristic loses to random because it routes mid-length prompts to vector,
-the weakest tier on code; the classifier mostly learns the 81\%-turbo prior.
-The cost-aware pair model's frontier (cost ms / quality, $\lambda=0,0.05,0.1,
-0.2,0.4$) is 50.4k/0.872 $\to$ 37.0k/0.872 $\to$ 30.7k/0.890 $\to$ 23.5k/0.773
-$\to$ 20.8k/0.773; the selected point reaches about 96\% of oracle quality for
-about $1.2\times$ oracle cost.
+The cheap tier is now accurate enough that \emph{random} tier selection scores
+0.878 against a ceiling of 0.921; the remaining gap is 0.043 quality points.
+Routers that add latency without adding quality score below the floor. The
+oracle picks turbo on 168/180 prompts and the task-type and cost-aware features
+have almost nothing left to discriminate. This is the opposite of the
+bare-prompt result and the strongest instance of the paper's thesis: the
+measurement setup decided the routing conclusion twice.
 
 \subsection{Missing baselines, uncertainty and switch accounting}
 
@@ -275,39 +306,37 @@ about $1.2\times$ oracle cost.
 \toprule
 policy & quality (95\% CI) & cost (ms) & capture \\
 \midrule
-always-turbo & 0.773 [0.662, 0.880] & 20,757.0 & 26.5\% \\
-always-vector & 0.407 [0.278, 0.537] & 51,597.5 & $-147.8\%$ \\
-always-ultra & 0.872 [0.779, 0.954] & 50,361.6 & 73.5\% \\
-static task rule & 0.872 [0.779, 0.951] & 41,176.0 & 73.5\% \\
-static rule + switches & 0.872 [0.781, 0.951] & 44,479.7 & 73.5\% \\
-verified cascade (+ switch) & 0.890 [0.807, 0.963] & 38,329.6 & 82.4\% \\
-learned cost-aware + switches & 0.890 [0.804, 0.963] & 33,721.4 & 82.4\% \\
-oracle & 0.927 [0.853, 0.983] & 25,737.3 & 100.0\% \\
-oracle + switches & 0.927 [0.858, 0.981] & 27,987.7 & 100.0\% \\
+always-turbo & 0.841 [0.741, 0.929] & 16,524.4 & $-85.7\%$ \\
+always-vector & 0.897 [0.812, 0.968] & 42,805.7 & 42.9\% \\
+always-ultra & 0.853 [0.755, 0.940] & 30,591.6 & $-57.1\%$ \\
+static rule + switches & 0.835 [0.733, 0.921] & 32,548.8 & $-100.0\%$ \\
+verified cascade (+ switch) & 0.847 [0.750, 0.940] & 30,226.8 & $-71.4\%$ \\
+learned cost-aware + switches & 0.841 [0.741, 0.929] & 34,096.1 & $-85.7\%$ \\
+oracle & 0.921 [0.847, 0.981] & 18,415.5 & 100.0\% \\
+oracle + switches & 0.921 [0.847, 0.981] & 19,818.3 & 100.0\% \\
 \bottomrule
 \end{tabular}
-\caption{Baselines, bootstrap CIs and switch charges from committed scores
-(10,000 resamples, seed 20261127). Rows without a switch suffix are
-generation-only; `+ switches` charges a recorded load whenever the tier changes
-between consecutive held-out requests (first load is setup). Always-X policies
-never switch. The static rule is code/reasoning $\to$ ultra, QA $\to$ turbo.}
+\caption{Baselines and bootstrap CIs on the primary framed data (10,000
+resamples, seed 20261127). Rows marked `+ switches' charge a recorded load when
+the tier changes between consecutive held-out requests (first load is setup);
+always-X policies never switch.}
 \end{table}
 
-Always-ultra scores 0.872 \emph{on the test split} (the all-180 mean is higher),
-below the cascade, but the paired bootstrap difference is $+0.019$ with 95\% CI
-$[-0.056,+0.093]$: the quality advantage is not established at $n=54$; the cost
-difference (38.3~s vs 50.4~s) is firmer. The static rule needs no metadata because
-\texttt{budget\_router.prompt\_type} infers type from prompt regexes. With
-switches charged to all moving policies, the cost-aware router reaches 0.890 at
-33.7~s, cheaper than both the cascade and the static rule at the same measured
-quality; its $\sim$0.019 quality advantage over the static table is still inside
-the CI.
+\textbf{always-vector is the best single tier} on the held-out split (0.897),
+but at 42.8~s it is the most expensive. The paired bootstrap difference
+(cascade $-$ always-ultra) is $-0.006$ with 95\% CI $[-0.093,+0.080]$, so no
+quality difference is established at $n=54$. Because the floor is 0.878 and the
+ceiling 0.921, the capture statistic is negative for most policies --- a
+saturation property of this eval set, not evidence that routing is harmful. The
+cheap, accurate turbo tier is the practical choice here; the router's potential
+gain is smaller than the measurement noise.
 
 \subsection{Memory budget and on-policy validation}
 
 Only one tier fits; escalation evicts and loads the next tier: 3.9~s (turbo),
-11.3~s (vector), 11.3~s (ultra). Charging this per escalation moves the verified
-cascade from 34,985.9 to 38,329.6~ms at unchanged quality (+9.6\%).
+11.3~s (vector), 11.3~s (ultra). On the primary collection this moves the
+off-policy verified cascade from 29,390.9 to 30,226.8~ms at unchanged quality
+(+2.8\%).
 
 \begin{table}[t]
 \centering\small
@@ -315,42 +344,47 @@ cascade from 34,985.9 to 38,329.6~ms at unchanged quality (+9.6\%).
 \toprule
 policy & cost (ms) & quality \\
 \midrule
-off-policy (+ recorded switch) & 38,329.6 & 0.890 \\
-off-policy, normalized (+ switch) & 21,880.8 & 0.890 \\
-on-policy (+ measured switch) & 21,470.9 & 0.890 \\
-on-policy (+ reset to turbo) & 21,997.5 & 0.890 \\
+off-policy (+ recorded switch) & 30,226.8 & 0.847 \\
+off-policy, normalized to today's machine (+ switch) & 22,989.0 & 0.847 \\
+on-policy (+ measured switch) & 18,565.9 & 0.847 \\
+on-policy (+ reset to turbo) & 18,699.3 & 0.847 \\
 \bottomrule
 \end{tabular}
-\caption{Off-policy vs on-policy cascade on the same 54 prompts.}
+\caption{Off-policy vs on-policy cascade on the same 54 prompts, primary framed data.}
 \end{table}
 
-The live path picked the same final tier as the off-policy cascade on 54/54
-prompts, with 8 escalations and byte-identical turbo generations. Under greedy
-decoding and a deterministic verifier this is expected: it validates determinism
-and live cost accounting, \emph{not} the verifier as an independent claim. The
-raw 35.0~s $\to$ 20.0~s drop is machine drift: decoded tokens were 0.62$\times$
-(turbo) / 0.53$\times$ (vector, ultra) and loads 0.44$\times$ of recorded values.
-The normalization ratios come from the same live run, so the $\sim$2\% agreement
-is partly by construction; the current engine binary dates from 2026-11-19,
-between the collection dates, and no historical hash was archived.
+The live path picked the same final tier as the off-policy cascade on \textbf{54/54}
+prompts, with only 2/54 escalations (both code_gen; vector attempted twice and
+rejected, then ultra). Per-task quality is identical off-policy and on-policy
+(code 0.986, factual 0.722, reasoning 0.833). Under greedy decoding and a
+deterministic verifier this is expected: it validates determinism and live cost
+accounting, \emph{not} the verifier as an independent claim. The normalization
+ratios come from the same live run, so agreement is partly by construction; the
+engine binary dates from 2026-11-19, between collection days, and no historical
+hash was archived.
 
-Across the live run vector was attempted 8 times and accepted 0 times; final
-tiers were turbo 46/54 and ultra 8/54, never vector. Because vector answers code
-in prose rather than defining the function --- the same format failure that
-invalidated metric v1 --- and all tiers used completion-style endpoints, the
-defensible claim is ``vector failed under this prompting'', not that it is
-intrinsically dominated. Chat-endpoint probes for vector and ultra are future work.
+Unlike the legacy bare-prompt run, vector's rejections here are not evidence of
+intrinsic weakness: on the framed data vector is the strongest tier overall
+(0.941 strict over 180 prompts, 0.974 on code). The legacy run --- 8 vector
+attempts, 0 acceptances, final tiers turbo 46/54 and ultra 8/54 --- is archived
+in \texttt{RESULTS.md}.
 
 \section{Limitations}
 \label{sec:limits}
 
 \begin{itemize}
-\item \textbf{One hardware class.} One NVIDIA T500 laptop GPU with 4~GB VRAM;
-  latency and the cost frontier are hardware-specific, and even one machine
-  changed across weeks.
-\item \textbf{Small evaluation.} 180 distinct prompts, 54 held out; 2--4 unit
-  tests per code item; wide bootstrap CIs; saturated factual slice; split not
-  group-aware (62 train--test pairs $>0.8$ similarity).
+\item \textbf{One hardware class.} One CPU-only local engine on one laptop with
+  a fixed system-RAM budget ($\sim$34~GB total; the NVIDIA T500 GPU is present
+  but unused --- the GPU flags are accepted as no-ops); latency and the cost
+  frontier are hardware-specific, and even one machine changed across weeks.
+\item \textbf{Small, now saturated evaluation.} 180 distinct prompts, 54 held
+  out; 2--4 unit tests per code item; wide bootstrap CIs; the framed floor
+  (0.878) is close to the ceiling (0.921); split not group-aware (62
+  train--test pairs $>0.8$ similarity). Routing conclusions from this gap are
+  fragile.
+\item \textbf{Framing sensitivity.} The same tiers score 0.592 / 0.231 / 0.550
+  bare and 0.899 / 0.941 / 0.863 framed under strict matching. No claim is
+  made about other prompt formats or engines.
 \item \textbf{Verifier not deployable.} Code acceptance uses the dataset's
   hidden unit tests, the same tests that score quality; QA/reasoning can only
   check well-formedness at runtime.
@@ -358,8 +392,9 @@ intrinsically dominated. Chat-endpoint probes for vector and ultra are future wo
   (Appendix~A); the external API path is untested.
 \item \textbf{Engine and cache confounds.} Binary mtime between runs, no archived
   hash, warm-cache switch timings, no CPU/RAM/disk/OS/power-plan record.
-\item \textbf{Architecture not isolated, metric tuned post-hoc, 128-token cap;}
-  see Sections~\ref{sec:method},~4.3; strict/repair ablations are quantified.
+\item \textbf{Architecture not isolated, metric tuned post-hoc, 256-token cap;}
+  see Sections~\ref{sec:method},~4.3; on the framed data the repair ablation
+  changes zero runs.
 \item \textbf{Off-policy switch accounting.} The `+ switches` rows use recorded
   warm-cache loads when the tier changes between consecutive held-out requests
   in committed order; they do not model concurrency, cache misses or the reset
@@ -371,9 +406,10 @@ intrinsically dominated. Chat-endpoint probes for vector and ultra are future wo
 \label{sec:future}
 
 \begin{enumerate}
-\item \textbf{Eval set v3}: more distinct items, harder slices, 8--12 unit tests
-  per code task including edge cases, multi-step reasoning, and a long-context
-  slice to exercise the KV-swap regime.
+\item \textbf{Eval set v3}: the framed floor is 0.878 against a 0.921 ceiling,
+  so the current set cannot discriminate routers; use more distinct items,
+  harder slices, 8--12 unit tests per code task including edge cases,
+  multi-step reasoning, and a long-context slice.
 \item \textbf{Deployable verification}: visible/hidden test splits or
   model-generated tests; probe vector and ultra through the chat endpoint for code.
 \item \textbf{Cleaner cost claims}: same-day oracle and on-policy collection with
@@ -385,21 +421,23 @@ intrinsically dominated. Chat-endpoint probes for vector and ultra are future wo
 \item \textbf{External API judge}: run the implemented grader backend with a
   configured key and report agreement/kappa against the primary metric.
 \item \textbf{Speculative-decoding extension}: use the cheap tier as a token-level
-  drafter and the larger tier as verifier on the same fixed-VRAM hardware,
+  drafter and the larger tier as verifier on the same fixed-memory hardware,
   amortising residency across tokens rather than per query.
 \end{enumerate}
 
 \section{Conclusion}
 
-The strongest contribution is not a router but a measurement: the metric and the
-eval set decided what the first experiment appeared to show. After repairing
-both, routing headroom is real but modest --- a verifier-gated cascade captures
-82.4\% of the oracle gap at lower cost than always-ultra, though its quality
-advantage is not significant at $n=54$. An on-policy run with real tier switches
-confirms the cost accounting under greedy decoding and exposes how much of the
-apparent speedup was machine drift. Judge-based validation failed twice. We
-argue for execution-based, reviewer-checkable metrics and for publishing the
-negative measurements that change what a paper can claim.
+The strongest contribution is not a router but a sequence of measurements: the
+metric, the eval set and the prompt format each decided what an experiment
+appeared to show. After repairing all three, the held-out gap is 0.043 quality
+points (0.878 floor, 0.921 ceiling), always-vector is the best single tier, and
+a verifier-gated cascade captures \textbf{$-$71.4\%} of the gap --- on this
+saturated eval set there is essentially no routing headroom left to claim. An
+on-policy run with real tier switches confirms the cost accounting under greedy
+decoding and exposes how much of the apparent speedup was machine drift.
+Judge-based validation failed twice. We argue for framing audits and
+integrity-checked collections, execution-based reviewer-checkable metrics, and
+for publishing the negative measurements that change what a paper can claim.
 
 \appendix
 \section{Judge validation (negative results)}

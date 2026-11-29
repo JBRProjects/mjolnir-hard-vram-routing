@@ -354,6 +354,10 @@ def main():
     ap.add_argument("--out", default=str(pathlib.Path(__file__).parent / "scores.jsonl"))
     ap.add_argument("--metric", choices=["v2", "legacy"], default="v2",
                     help="v2 = format-neutral execution/semantic metric (default); legacy = frozen cycle-1 metric")
+    ap.add_argument("--match", choices=["lenient", "strict"], default="lenient",
+                    help="lenient (default) keeps the metric-v2 fallbacks (opening "
+                         "sentences, numeric-anywhere, gold-in-text); strict scores "
+                         "only the extracted final answer")
     ap.add_argument("--gold", default="", help="gold lookup (see eval_prompts/build_legacy_gold.py) applied by longest-prefix match")
     ap.add_argument("--judge-url", default="", help="tier base URL to use as judge (e.g. http://127.0.0.1:8082); empty = disabled")
     ap.add_argument("--judge-max", type=int, default=60, help="cap on judge calls (latency budget)")
@@ -417,9 +421,11 @@ def main():
             cache.save()
         print(f"[judge] {judge_meta} ({len(judged)} prompts judged, mode={args.judge_mode})")
     out = []
+    strict_match = args.match == "strict"
     for r in rows:
         scored = {"id": r["id"], "task": r["task"], "split": r.get("split", ""),
                   "prompt": r.get("prompt", ""), "metric": args.metric,
+                  "match": args.match,
                   "reference": r.get("reference", ""),
                   "fn": r.get("fn"), "tests": r.get("tests"), "tiers": {}}
         for tier, t in r.get("tiers", {}).items():
@@ -437,11 +443,11 @@ def main():
                     q = score_reasoning(content, r.get("reference", ""))
             else:
                 if r["task"] == "factual_qa":
-                    q = v2_factual(content, r.get("reference", ""))
+                    q = v2_factual(content, r.get("reference", ""), strict=strict_match)
                 elif r["task"] == "code_gen":
                     q, detail = v2_code(content, r.get("reference", ""), r.get("fn"), r.get("tests"))
                 else:
-                    q = v2_reasoning(content, r.get("reference", ""))
+                    q = v2_reasoning(content, r.get("reference", ""), strict=strict_match)
             entry = {"quality": q, "latency_ms": t.get("latency_ms", 0), "error": err,
                      "confidence": 0.0 if err else round(confidence_proxy(content), 4)}
             if detail:

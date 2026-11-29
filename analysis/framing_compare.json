@@ -1,0 +1,102 @@
+{
+ "few-shot frame": {
+  "per_task": {
+   "code_gen": {
+    "turbo": 0.9125,
+    "ultra": 0.923611111111111,
+    "vector": 0.9736111111111111
+   },
+   "factual_qa": {
+    "turbo": 0.8666666666666667,
+    "ultra": 0.8833333333333333,
+    "vector": 0.8833333333333333
+   },
+   "reasoning": {
+    "turbo": 0.9166666666666666,
+    "ultra": 0.8333333333333334,
+    "vector": 0.9666666666666667
+   }
+  },
+  "prompts": 180,
+  "shape": {
+   "turbo": {
+    "error_pct": 0.0,
+    "invented_question_pct": 0.0,
+    "mean_chars": 73.7,
+    "multichoice_pct": 0.0
+   },
+   "ultra": {
+    "error_pct": 0.0,
+    "invented_question_pct": 0.0,
+    "mean_chars": 125.3,
+    "multichoice_pct": 0.0
+   },
+   "vector": {
+    "error_pct": 0.0,
+    "invented_question_pct": 0.0,
+    "mean_chars": 107.6,
+    "multichoice_pct": 0.0
+   }
+  },
+  "standard": {
+   "turbo": 0.8986111111111111,
+   "ultra": 0.8800925925925925,
+   "vector": 0.9412037037037037
+  },
+  "strict": {
+   "turbo": 0.8986111111111111,
+   "ultra": 0.8634259259259258,
+   "vector": 0.9412037037037037
+  }
+ },
+ "raw (bare prompt)": {
+  "per_task": {
+   "code_gen": {
+    "turbo": 0.6591666666666666,
+    "ultra": 0.9680555555555556,
+    "vector": 0.14333333333333334
+   },
+   "factual_qa": {
+    "turbo": 0.9166666666666666,
+    "ultra": 0.9166666666666666,
+    "vector": 0.7333333333333333
+   },
+   "reasoning": {
+    "turbo": 0.7833333333333333,
+    "ultra": 0.8166666666666667,
+    "vector": 0.55
+   }
+  },
+  "prompts": 180,
+  "shape": {
+   "turbo": {
+    "error_pct": 0.0,
+    "invented_question_pct": 0.6,
+    "mean_chars": 483.4,
+    "multichoice_pct": 2.2
+   },
+   "ultra": {
+    "error_pct": 0.0,
+    "invented_question_pct": 17.2,
+    "mean_chars": 394.1,
+    "multichoice_pct": 5.6
+   },
+   "vector": {
+    "error_pct": 0.0,
+    "invented_question_pct": 6.1,
+    "mean_chars": 497.1,
+    "multichoice_pct": 0.0
+   }
+  },
+  "standard": {
+   "turbo": 0.7863888888888889,
+   "ultra": 0.900462962962963,
+   "vector": 0.4755555555555555
+  },
+  "strict": {
+   "turbo": 0.5919444444444444,
+   "ultra": 0.5504629629629629,
+   "vector": 0.23111111111111113
+  }
+ }
+}

@@ -47,6 +47,7 @@ if str(HARNESS) not in sys.path:
     sys.path.insert(0, str(HARNESS))
 
 from run_oracle import TIERS, mock_run_one, run_one          # noqa: E402
+from prompt_format import format_prompt                      # noqa: E402
 from router.cascade import gate, load_switch_costs           # noqa: E402
 from scoring.extract import extract_answer, extract_code      # noqa: E402
 from scoring.score import v2_code, v2_factual, v2_reasoning   # noqa: E402
@@ -68,17 +69,17 @@ def verifier_artifact(row, content):
     return extract_answer(content or "")[:400]
 
 
-def quality_of(row, content, error=None):
+def quality_of(row, content, error=None, strict=False):
     """Metric-v2 quality of one candidate, using the same functions as score.py."""
     if error or not content:
         return 0.0
     task, ref = row.get("task", ""), row.get("reference", "")
     if task == "factual_qa":
-        return v2_factual(content, ref)
+        return v2_factual(content, ref, strict=strict)
     if task == "code_gen":
         q, _ = v2_code(content, ref, row.get("fn"), row.get("tests"))
         return q
-    return v2_reasoning(content, ref)
+    return v2_reasoning(content, ref, strict=strict)
 
 
 class TierManager:
@@ -146,8 +147,12 @@ def run_prompt(row, mgr, args, runner=None):
     injectable so the control flow can be unit-tested without mock synthesis.
     """
     if runner is None:
-        runner = (lambda r, t: dict(mock_run_one(r, t))) if args.mock else (
-            lambda r, t: run_one(TIERS[t], r["prompt"], args.n_predict, args.timeout))
+        if args.mock:
+            runner = lambda r, t: dict(mock_run_one(r, t))
+        else:
+            def runner(r, t):
+                prompt, stop = format_prompt(r, args.framing)
+                return run_one(TIERS[t], prompt, args.n_predict, args.timeout, stop=stop)
 
     # Every request starts at the cheap tier. The first load is harness setup;
     # a later load here is the reset from whatever tier the last request ended on.
@@ -172,7 +177,8 @@ def run_prompt(row, mgr, args, runner=None):
             "latency_ms": round(float(res.get("latency_ms", 0.0)), 1),
             "load_ms": round(float(switch_ms), 1),
             "accepted": bool(accepted),
-            "quality": quality_of(row, content, err),
+            "quality": quality_of(row, content, err,
+                                  strict=getattr(args, "match", "lenient") == "strict"),
             "error": err,
             "content": content,
             "timings": res.get("timings"),
@@ -190,6 +196,7 @@ def run_prompt(row, mgr, args, runner=None):
         "split": row.get("split", ""), "reference": row.get("reference", ""),
         "fn": row.get("fn"), "tests": row.get("tests"),
         "mode": "mock" if args.mock else "live",
+        "framing": "mock" if args.mock else args.framing,
         "attempts": attempts,
         "final_tier": final["tier"], "final_quality": final["quality"],
         "gen_ms": round(gen_ms, 1),
@@ -210,6 +217,14 @@ def main():
                     help="dry run with deterministic synthetic outputs; NOT results")
     ap.add_argument("--limit", type=int, default=0, help="cap on prompts (0 = all)")
     ap.add_argument("--n-predict", type=int, default=128)
+    ap.add_argument("--framing", choices=["fewshot", "raw"], default="fewshot",
+                    help="fewshot (default) wraps each task prompt in a two-example "
+                         "answer frame and sends stop tokens; raw reproduces the "
+                         "cycle-2 bare-prompt collection")
+    ap.add_argument("--match", choices=["lenient", "strict"], default="lenient",
+                    help="lenient (default) keeps the metric-v2 fallbacks; strict "
+                         "scores only the extracted final answer (use the same "
+                         "value as scoring/score.py for the headline numbers)")
     ap.add_argument("--timeout", type=int, default=600)
     ap.add_argument("--eval-ctx", type=int, default=2048)
     ap.add_argument("--switch-cost", default=str(HARNESS / "switch_cost.json"),

@@ -7,8 +7,8 @@
 [jve] listening on http://127.0.0.1:8081 (arch=1 vocab=151936)
 [jve] GET /health (0 body bytes)
 [jve] -> 200 (15 body bytes) {"status":"ok"}
-[jve] POST /completion (195 body bytes)
-[jve] body {"prompt": "Write a Python function count_vowels(s) that returns the number of vowels in string s. Output code only.", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true}
-[jve] prefill start n=24 (cache empty/invalid, prefix 0)
-[jve] prefill done n=24 in 3661ms
-[jve] -> 200 (572 body bytes) {"content":" Write a function that counts the number of vowels in a given string
+[jve] POST /completion (994 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=167 (cache empty/invalid, prefix 0)
+[jve] prefill done n=167 in 25555ms
+[jve] -> 200 (196 body bytes) {"content":"def is_palindrome(s):\n    return s == s[::-1]\n","tokens_predicted"
