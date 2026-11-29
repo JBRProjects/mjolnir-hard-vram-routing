@@ -41,6 +41,9 @@ kept in the repository.
 | `harness/vector_recheck.jsonl` | 5 | 12 random vector prompts re-run live; all 12 completions byte-identical to the committed data (determinism check) |
 | `harness/chatml_probe_turbo.jsonl` | 6 | 12 test prompts re-run on turbo with ChatML + 2048 (counterfactual probe) |
 | `harness/chatml_probe_vector.jsonl` | 6 | same 12 prompts on vector with ChatML + 2048 (counterfactual probe) |
+| `harness/chatml_probe_ultra.jsonl` | 6 | same 12 prompts on ultra with ChatML + 2048 (counterfactual probe) |
+| `analysis/chatml_tables.md` | two tables: generic 12-prompt comparison across tiers, and ultra's own 12 failures |
+| `analysis/chatml_tables.json` | machine-readable snapshot of both tables |
 
 Row format: `{id, task, prompt, reference, split, fn, tests, framing, tiers}`
 where `tests` holds the unit tests of a code item (args + expected value),

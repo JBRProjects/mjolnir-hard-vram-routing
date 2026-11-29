@@ -9,63 +9,63 @@
 [jve] -> 200 (15 body bytes) {"status":"ok"}
 [jve] GET /health (0 body bytes)
 [jve] -> 200 (15 body bytes) {"status":"ok"}
+[jve] POST /completion (313 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWrite a Python function word_lengths(text) that returns a list of the lengths of the words in text. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=34 (cache empty/invalid, prefix 0)
+[jve] prefill done n=34 in 5420ms
+[jve] -> 200 (9029 body bytes) {"content":"<think>\nThe user wants a Python function that takes a string and re
+[jve] POST /completion (251 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nHow many colors are traditionally counted in a rainbow?\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=19 (cache valid, prefix 3)
+[jve] prefill done n=19 in 4246ms
+[jve] -> 200 (2476 body bytes) {"content":"<think>\n1.  **Identify the core question:** How many colors are tra
+[jve] POST /completion (403 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nIf the temperature is -5 degrees and drops another 8 degrees, what is the new temperature? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=55 (cache valid, prefix 3)
+[jve] prefill done n=55 in 12141ms
+[jve] -> 200 (687 body bytes) {"content":"<think>\n1.  **Identify the initial temperature:** -5 degrees.\n2.  
+[jve] POST /completion (240 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWhat currency is used in the United Kingdom?\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=18 (cache valid, prefix 3)
+[jve] prefill done n=18 in 5646ms
+[jve] -> 200 (9104 body bytes) {"content":"<think>\n1.  **Identify the core question:** The user is asking, \"W
+[jve] POST /completion (314 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWrite a Python function clamp(value, low, high) that returns value limited to the range [low, high]. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=36 (cache valid, prefix 3)
+[jve] prefill done n=36 in 5247ms
+[jve] -> 200 (2947 body bytes) {"content":"<think>\n1.  **Understand the Goal:** The user wants a Python functi
+[jve] POST /completion (391 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nA car uses 7 litres of fuel per 100 km. How many litres are needed for 300 km? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=62 (cache valid, prefix 3)
+[jve] prefill done n=62 in 11437ms
+[jve] -> 200 (1321 body bytes) {"content":"<think>\n1.  **Understand the problem:** The car uses 7 litres of fu
+[jve] POST /completion (243 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWhat is the largest planet in the Solar System?\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=19 (cache valid, prefix 3)
+[jve] prefill done n=19 in 4818ms
+[jve] -> 200 (938 body bytes) {"content":"<think>\n1.  **Identify the core question:** The user is asking for 
+[jve] POST /completion (448 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nA pipe fills a tank at 12 litres per minute while another empties it at 3 litres per minute. What is the net rate in litres per minute? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=69 (cache valid, prefix 3)
+[jve] prefill done n=69 in 25756ms
+[jve] -> 200 (1119 body bytes) {"content":"<think>\n1.  **Identify the core operation:** The problem asks for t
 [jve] POST /completion (304 body bytes)
 [jve] body {"prompt": "<|im_start|>user\nWrite a Python function running_max(nums) that returns the list of running maximum values. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=30 (cache empty/invalid, prefix 0)
-[jve] prefill done n=30 in 4860ms
+[jve] prefill start n=30 (cache valid, prefix 3)
+[jve] prefill done n=30 in 4480ms
 [jve] -> 200 (10215 body bytes) {"content":"<think>\nThe user wants a Python function that returns the list of r
-[jve] POST /completion (404 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nA clock reads 3:15. What is the angle in degrees between the hour hand and the minute hand? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=59 (cache valid, prefix 3)
-[jve] prefill done n=59 in 9601ms
-[jve] -> 200 (2302 body bytes) {"content":"<think>\n1.  **Understand the problem:** The clock shows 3:15. I nee
-[jve] POST /completion (380 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nHow many times does the digit 7 appear when counting from 1 to 100? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=55 (cache valid, prefix 3)
-[jve] prefill done n=55 in 12211ms
-[jve] -> 200 (7179 body bytes) {"content":"<think>\n1.  **Understand the Goal:** Count the total number of time
-[jve] POST /completion (353 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nWrite a Python function longest_word(text) that returns the longest whitespace-separated word in text, or an empty string if there is none. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=40 (cache valid, prefix 3)
-[jve] prefill done n=40 in 5928ms
-[jve] -> 200 (8458 body bytes) {"content":"<think>\nThe user wants a Python function that takes a string and re
-[jve] POST /completion (297 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nWrite a Python function power(base, exp) that returns base raised to the power exp. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=31 (cache valid, prefix 7)
-[jve] prefill done n=31 in 5680ms
-[jve] -> 200 (1654 body bytes) {"content":"<think>\nThe user wants a Python function that raises a base to the 
-[jve] POST /completion (405 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nIn how many ways can 3 boys and 2 girls stand in a row if the two girls must stand together? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=59 (cache valid, prefix 3)
-[jve] prefill done n=59 in 9453ms
-[jve] -> 200 (1355 body bytes) {"content":"<think>\n1.  **Understand the constraint:** The two girls must stand
-[jve] POST /completion (303 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nWrite a Python function flatten(nested) that flattens a list of lists into a single list. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=33 (cache valid, prefix 3)
-[jve] prefill done n=33 in 6291ms
-[jve] -> 200 (8670 body bytes) {"content":"<think>\nThe user wants a Python function that flattens a list of li
-[jve] POST /completion (405 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nIn a class of 30, 18 study French, 15 study German and 5 study neither. How many study both? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=65 (cache valid, prefix 3)
-[jve] prefill done n=65 in 16415ms
-[jve] -> 200 (1169 body bytes) {"content":"<think>\n1.  **Identify the total class size and the given numbers:*
-[jve] POST /completion (316 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nWrite a Python function is_palindrome(s) that returns True if s reads the same forwards and backwards. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=34 (cache valid, prefix 3)
-[jve] prefill done n=34 in 8177ms
-[jve] -> 200 (1958 body bytes) {"content":"<think>\n1.  **Understand the Goal:** The user wants a Python functi
-[jve] POST /completion (243 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nHow many letters are in the word 'engineering'?\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=19 (cache valid, prefix 3)
-[jve] prefill done n=19 in 4702ms
-[jve] -> 200 (971 body bytes) {"content":"<think>\n1.  **Identify the target word:** The word is \"engineering
+[jve] POST /completion (299 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nWrite a Python function celsius_to_fahrenheit(c) that converts Celsius to Fahrenheit. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=30 (cache valid, prefix 7)
+[jve] prefill done n=30 in 5983ms
+[jve] -> 200 (2234 body bytes) {"content":"<think>\n1.  **Understand the Goal:** The user wants a Python functi
 [jve] POST /completion (324 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nWrite a Python function is_weekend(day) that returns True if day is 'saturday' or 'sunday' (case-insensitive). Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
-[jve] prefill start n=42 (cache valid, prefix 3)
-[jve] prefill done n=42 in 6745ms
-[jve] -> 200 (10528 body bytes) {"content":"<think>\nThe user wants a Python function that checks if a given day
-[jve] POST /completion (317 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nWrite a Python function word_count(text) that returns the number of whitespace-separated words in text. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] body {"prompt": "<|im_start|>user\nWrite a Python function remove_duplicates(nums) that returns a list with duplicates removed, preserving order. Output code only.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
 [jve] prefill start n=32 (cache valid, prefix 7)
-[jve] prefill done n=32 in 4616ms
-[jve] -> 200 (1889 body bytes) {"content":"<think>\nThe user wants a Python function that counts the number of 
+[jve] prefill done n=32 in 5318ms
+[jve] -> 200 (8689 body bytes) {"content":"<think>\nThe user wants a Python function that removes duplicates fr
+[jve] POST /completion (425 body bytes)
+[jve] body {"prompt": "<|im_start|>user\nOne pipe fills a tank in 6 hours and another fills it in 3 hours. Working together, how many hours do they take? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n", "n_predict": 2048, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "</s>"]}
+[jve] prefill start n=63 (cache valid, prefix 3)
+[jve] prefill done n=63 in 12884ms
+[jve] -> 200 (1512 body bytes) {"content":"<think>\n1.  **Identify the core concept:** The problem is about rat

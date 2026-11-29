@@ -97,6 +97,18 @@ All four variants are now identical: neither the lenient fallbacks nor
 `repair_code` change a single tier-run. Both fixes were needed only because the
 bare-prompt collection made the models ramble past their answer.
 
+### ChatML on generic vs selected prompts
+
+`analysis/chatml_tables.md` compares the standard few-shot frame with ChatML +
+2048 tokens on two sets. On the **same 12 random held-out prompts** for all three
+tiers, ChatML *reduces* quality (turbo 1.000→0.917, vector 1.000→0.806, ultra
+0.944→0.583) while raising median latency from 16.4→5.5 s for turbo,
+31.5→35.3 s for vector and 32.7→119.3 s for ultra. On ultra's **own 12 known
+failures** (a selected set, only `v2_037` shared with the generic set), quality
+rises 0.201→0.646 at 33.4→137.2 s median. So the ChatML repairs helped because
+they targeted trials that were truncating, not because ChatML is a better
+general prompt; this is why each repaired row is labelled individually.
+
 ### On-policy cascade on the primary data
 
 `harness/run_cascade.ps1 -Framing fewshot -Match strict` on the held-out split
