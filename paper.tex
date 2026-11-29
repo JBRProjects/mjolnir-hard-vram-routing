@@ -136,7 +136,10 @@ ultra & Qwythos 9B (Claude Mythos 5), 7 shards & hybrid SSM128 + attn/4 + MTP1 &
 \bottomrule
 \end{tabular}
 \caption{Tiers and mean/median latency on the primary framed collection; vector's
-mean includes one 586.7~s server stall on a 50-character output.}
+mean includes one 586.7~s server stall on a 50-character output. The `tok/s`
+column is tokens divided by total request time (prefill included), not decode
+throughput: prefill is $\sim$7 tok/s on this CPU-only engine and decode $\sim$4
+tok/s for ultra on long outputs.}
 \end{table}
 
 The tiers differ simultaneously in size, family, training, quantization and

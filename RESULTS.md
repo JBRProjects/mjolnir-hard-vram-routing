@@ -263,6 +263,14 @@ n_predict 128, one tier resident at a time), 2026-11-11 11:43 - 17:44.
 
 #### Tier characterization (v2 live run)
 
+**Note on `avg tok/s`:** this is the engine's `predicted_per_second` field,
+which divides generated tokens by the *whole request time* (prefill included).
+Our two-example frame adds ~100 prefill tokens while answers are only 4–30
+tokens, so the figure is dominated by prefill and is **not decode throughput**.
+With long outputs the same field reports ~4.2–4.6 tok/s for ultra, and the
+engine log shows ~7 tok/s prefill on this 4-thread CPU-only engine. Use latency
+from the table, not `tok/s`, for cost claims.
+
 | tier | runs | errors | avg latency (s) | median (s) | p90 (s) | avg tok/s |
 |---|---|---|---|---|---|---|
 | turbo | 180 | 0 | 20.3 | 19.7 | 25.3 | 6.54 |

@@ -127,6 +127,11 @@ RAM, not VRAM.
 | vector | Deepseek-R1-0528-Qwen3-8B, 6 shards | dense + YaRN 4x, DeepSeek-R1 distillation, dequant/IO-bound | 131,072 | 37.1 | 34.2 | 1.00 |
 | ultra | Qwythos 9B ("Claude Mythos 5 1M MTP"), 7 shards | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 1,048,576 | 31.6 | 32.4 | 1.13 |
 
+`avg tok/s` is the engine's `predicted_per_second`, i.e. tokens divided by
+*total request time including prefill*. With ~100 prefill tokens and 4–30-token
+answers it is dominated by prefill (≈7 tok/s on this CPU-only, 4-thread engine),
+not decode (~4 tok/s for ultra on long outputs). Use latency for cost claims.
+
 The model identities above are the GGUF `general.name` / `general.architecture`
 values in the shard files. The tiers therefore differ not only in size and
 architecture but also in lineage: a Qwen2.5 instruct model, a DeepSeek-R1
