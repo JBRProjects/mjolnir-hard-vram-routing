@@ -7,8 +7,65 @@
 [jve] listening on http://127.0.0.1:8081 (arch=1 vocab=151936)
 [jve] GET /health (0 body bytes)
 [jve] -> 200 (15 body bytes) {"status":"ok"}
-[jve] POST /completion (994 body bytes)
+[jve] GET /health (0 body bytes)
+[jve] -> 200 (15 body bytes) {"status":"ok"}
+[jve] POST /completion (715 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A rectangle has area 60 and its length is 4 more than its width. What is its width? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\nWork:", 
+[jve] prefill start n=130 (cache empty/invalid, prefix 0)
+[jve] prefill done n=130 in 23453ms
+[jve] -> 200 (426 body bytes) {"content":" Let the width be w. Then length is w + 4. Area is w*(w+4) = 60. So 
+[jve] POST /completion (706 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A cylinder has radius 3 and height 5. What is its volume, using pi = 3.14? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\nWork:", "n_predic
+[jve] prefill start n=132 (cache valid, prefix 80)
+[jve] prefill done n=132 in 24151ms
+[jve] -> 200 (305 body bytes) {"content":" The volume of a cylinder is given by V = πr²h. With r = 3, h = 5,
+[jve] POST /completion (538 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is the capital of Turkey?\nAnswer:", "n_predict": 256, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:", "\nAssistant:",
+[jve] prefill start n=62 (cache valid, prefix 0)
+[jve] prefill done n=62 in 10485ms
+[jve] -> 200 (155 body bytes) {"content":" Ankara\n","tokens_predicted":4,"tokens_evaluated":4,"truncated":fal
+[jve] POST /completion (688 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: If three quarters of a number is 45, what is the number? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\nWork:", "n_predict": 256, "temperat
+[jve] prefill start n=123 (cache valid, prefix 0)
+[jve] prefill done n=123 in 20121ms
+[jve] -> 200 (235 body bytes) {"content":" Let the number be x. Then (3/4)x = 45. Solve for x: x = 45 * (4/3) 
+[jve] POST /completion (993 body bytes)
 [jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
-[jve] prefill start n=167 (cache empty/invalid, prefix 0)
-[jve] prefill done n=167 in 25555ms
-[jve] -> 200 (196 body bytes) {"content":"def is_palindrome(s):\n    return s == s[::-1]\n","tokens_predicted"
+[jve] prefill start n=166 (cache valid, prefix 0)
+[jve] prefill done n=166 in 28077ms
+[jve] -> 200 (274 body bytes) {"content":"def title_case(s):\n    words = s.split()\n    result = [word.capita
+[jve] POST /completion (966 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=161 (cache valid, prefix 141)
+[jve] prefill done n=161 in 31709ms
+[jve] -> 200 (286 body bytes) {"content":"def factorial(n):\n    if n == 0:\n        return 1\n    result = 1\
+[jve] POST /completion (1018 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=174 (cache valid, prefix 141)
+[jve] prefill done n=174 in 39677ms
+[jve] -> 200 (454 body bytes) {"content":"def binary_search(nums, target):\n    low = 0\n    high = len(nums) 
+[jve] POST /completion (547 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is the chemical symbol for copper?\nAnswer:", "n_predict": 256, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:", "\nAss
+[jve] prefill start n=63 (cache valid, prefix 0)
+[jve] prefill done n=63 in 17017ms
+[jve] -> 200 (151 body bytes) {"content":" Cu\n","tokens_predicted":4,"tokens_evaluated":4,"truncated":false,"
+[jve] POST /completion (542 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is the smallest prime number?\nAnswer:", "n_predict": 256, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:", "\nAssistan
+[jve] prefill start n=62 (cache valid, prefix 56)
+[jve] prefill done n=62 in 17138ms
+[jve] -> 200 (150 body bytes) {"content":" 2\n","tokens_predicted":5,"tokens_evaluated":5,"truncated":false,"t
+[jve] POST /completion (701 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A car travels 120 km in 1.5 hours. What is its average speed in km/h? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\nWork:", "n_predict": 2
+[jve] prefill start n=131 (cache valid, prefix 0)
+[jve] prefill done n=131 in 23006ms
+[jve] -> 200 (288 body bytes) {"content":" The car travels 120 km in 1.5 hours. Average speed is total distanc
+[jve] POST /completion (747 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: Two fair coins are flipped. What is the probability of at least one head? Give the answer as a decimal or fraction. Show your reasoning briefly (at most three short sentences) and end with a final line of the f
+[jve] prefill start n=132 (cache valid, prefix 79)
+[jve] prefill done n=132 in 20607ms
+[jve] -> 200 (340 body bytes) {"content":" There are four possible outcomes when flipping two coins: HH, HT, T
+[jve] POST /completion (978 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=166 (cache valid, prefix 0)
+[jve] prefill done n=166 in 27816ms
+[jve] -> 200 (305 body bytes) {"content":"def count_vowels(s):\n    vowels = \"aeiouAEIOUA\"\n    count = 0\n 

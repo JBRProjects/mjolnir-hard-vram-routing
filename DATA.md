@@ -36,6 +36,7 @@ kept in the repository.
 | `harness/oracle_v2_fewshot_ultra.jsonl` | 3 | few-shot ultra pass |
 | `harness/regen_ultra.jsonl` | 4 | 11 ultra trials regenerated with the stricter `fewshot2` frame (misformatting/overrun repair) |
 | `harness/regen_turbo.jsonl` | 4 | one turbo code trial regenerated with the same frame |
+| `harness/vector_recheck.jsonl` | 5 | 12 random vector prompts re-run live; all 12 completions byte-identical to the committed data (determinism check) |
 
 Row format: `{id, task, prompt, reference, split, fn, tests, framing, tiers}`
 where `tests` holds the unit tests of a code item (args + expected value),
