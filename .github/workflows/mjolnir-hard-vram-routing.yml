@@ -47,6 +47,7 @@ jobs:
           analysis/metric_ablation.py
           analysis/framing_compare.py
           analysis/check_fewshot.py
+          analysis/model_metadata.py
           tests/test_mjolnir.py
 
       - name: Unit checks (extraction, execution scoring, routers, eval set)

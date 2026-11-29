@@ -90,6 +90,8 @@ detail and the judge verdict when available.
 | `analysis/framing_compare.md` | raw bare-prompt vs few-shot framing audit (quality and answer shape) |
 | `analysis/framing_compare.json` | machine-readable snapshot of the framing audit |
 | `analysis/check_fewshot.json` | integrity audit of the few-shot re-collection (completeness, no leakage, quality) |
+| `analysis/model_metadata.md` | tier identities read from GGUF `general.name` / `general.architecture` |
+| `analysis/model_metadata.json` | machine-readable snapshot of those GGUF fields |
 | `analysis/table.md` | policy comparison, per-task quality, oracle distribution, frontier |
 | `analysis/report.md` | the full report regenerated from live data (`analysis/report.py`) |
 | `analysis/cost_quality.png` | the cost-vs-quality plot (core figure) |

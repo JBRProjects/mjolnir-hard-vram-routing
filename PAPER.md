@@ -14,8 +14,9 @@ oracle Pareto frontier — using real hardware numbers.
 
 This paper's main finding is about the *measurement*, not the router. Across
 three live collections on a CPU-only local engine with a fixed system-RAM
-budget — a dense 3B transformer, a sharded 8B dense model and a sharded 9B
-hybrid SSM/attention model — each time we repaired the measurement, the
+budget — a Qwen2.5-3B-Instruct dense transformer, a DeepSeek-R1-distilled
+Qwen3-8B, and a Qwythos/Claude-Mythos-derived 9B Qwen3.5 hybrid
+SSM/attention model — each time we repaired the measurement, the
 publishable-looking conclusion changed. Cycle 1 used a format-sensitive metric
 and an eval set with only 20 distinct items leaked across the split; it said
 "route everything to the cheapest tier". Cycle 2 rebuilt the metric around
@@ -116,9 +117,14 @@ RAM, not VRAM.
 
 | tier | model | architecture | native ctx | avg latency (s) | median (s) | avg tok/s |
 |---|---|---|---|---|---|---|
-| turbo | qwen2 3B, single file | dense 36L, matmul-bound | 32,768 | 16.7 | 16.3 | 1.54 |
-| vector | qwen3 8B, 6 shards | dense + YaRN 4x, dequant/IO-bound | 131,072 | 37.1 | 34.2 | 1.00 |
-| ultra | qwen35 9B, 7 shards | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 1,048,576 | 31.6 | 32.4 | 1.13 |
+| turbo | Qwen2.5-3B-Instruct, one file | dense 36L, matmul-bound | 32,768 | 16.7 | 16.3 | 1.54 |
+| vector | Deepseek-R1-0528-Qwen3-8B, 6 shards | dense + YaRN 4x, DeepSeek-R1 distillation, dequant/IO-bound | 131,072 | 37.1 | 34.2 | 1.00 |
+| ultra | Qwythos 9B ("Claude Mythos 5 1M MTP"), 7 shards | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 1,048,576 | 31.6 | 32.4 | 1.13 |
+
+The model identities above are the GGUF `general.name` / `general.architecture`
+values in the shard files. The tiers therefore differ not only in size and
+architecture but also in lineage: a Qwen2.5 instruct model, a DeepSeek-R1
+distillation of Qwen3, and a Qwythos/Claude-Mythos-derived Qwen3.5 hybrid.
 
 Vector's mean includes one 586.7 s server stall on a 50-character output; the
 median is the usable cost figure. Tokens/s are lower than in cycle 2 because

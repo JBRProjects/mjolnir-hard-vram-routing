@@ -623,9 +623,12 @@ Measured over all 180 prompts.
 
 | tier | model | arch | ctx (eval) | GPU memory (MB) | avg latency (s) | median (s) | avg tok/s | bottleneck note |
 |------|-------|------|------------|--------------------|-----------------|-----------|-----------|-----------------|
-| turbo | jayvis-turbo.gguf (qwen2 3B) | dense 36L | 2048 (model 32768) | n/m | 25.4 | 18.6 | 6.24 | matmul-bound (prelim classification); engine runs on CPU |
-| vector | jayvis-vector 6 shards (qwen3 8B) | dense + YaRN 4x | 2048 (model 131072) | 684 (GPU) | 36.0 | 28.5 | 4.09 | dequant/memory-bandwidth-bound at eval (2% GPU util recorded; engine runs on CPU) |
-| ultra | jayvis-ultra 7 shards (qwen35 9B) | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 2048 (model 1048576) | n/m | 55.4 | 40.6 | 3.06 | high variance (26–409 s); SSM/cache behavior; prefill crash not observed (prompts short) |
+| turbo | jayvis-turbo.gguf (GGUF: `qwen2.5-3b-instruct`) | dense 36L | 2048 (model 32768) | n/m | 25.4 | 18.6 | 6.24 | matmul-bound (prelim classification); engine runs on CPU |
+| vector | jayvis-vector 6 shards (GGUF: `Deepseek-R1-0528-Qwen3-8B`) | dense + YaRN 4x, DeepSeek-R1 distillation | 2048 (model 131072) | 684 (GPU) | 36.0 | 28.5 | 4.09 | dequant/memory-bandwidth-bound at eval (2% GPU util recorded; engine runs on CPU) |
+| ultra | jayvis-ultra 7 shards (GGUF: `Qwythos 9B Claude Mythos 5 1M MTP`, arch `qwen35`) | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 2048 (model 1048576) | n/m | 55.4 | 40.6 | 3.06 | high variance (26–409 s); SSM/cache behavior; prefill crash not observed (prompts short) |
+
+Model names are the GGUF `general.name`/`general.architecture` values, not
+inferences from filenames.
 
 Notes:
 - Native ctx (32768/131072/1048576) does not fit in the available system RAM concurrently; the uniform eval operating

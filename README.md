@@ -13,9 +13,12 @@ Given a fixed, small memory budget and locally-hosted models with very different
 
 | equivalent tier | model | arch | ctx |
 |------|-------|------|-----|
-| turbo | qwen2 3B | dense 36L, matmul-bound 96.7% | 32768 |
-| vector | qwen3 8B (6 shards) | dense + YaRN 4x, dequant-bound 64.1% | 131072 |
-| ultra | qwen35 9B (7 shards) | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 1048576 |
+| turbo | Qwen2.5-3B-Instruct (`qwen2.5-3b-instruct`) | dense 36L, matmul-bound 96.7% | 32768 |
+| vector | Deepseek-R1-0528-Qwen3-8B (6 shards; DeepSeek-R1 distillation of Qwen3) | dense + YaRN 4x, dequant-bound 64.1% | 131072 |
+| ultra | Qwythos 9B — "Claude Mythos 5 1M MTP" (7 shards; `qwen35`) | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 1048576 |
+
+Model identities are taken from the GGUF `general.name` / `general.architecture`
+metadata of the shard files, not inferred from filenames.
 
 One CPU-only local engine under a fixed system-RAM budget (~34 GB total on the testbed laptop; the NVIDIA T500 GPU is present but unused by the engine). Uniform HTTP interface: `GET /health`, `POST /completion`, `POST /v1/chat/completions` (default ports 8080/8081/8082).
 
