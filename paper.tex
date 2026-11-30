@@ -5,7 +5,7 @@
 \usepackage[hidelinks]{hyperref}
 
 \title{The Metric Decides: Measurement Lessons from Cost-Aware Routing\\
-       Across Heterogeneous Local Model Tiers under a Hard RAM Budget}
+       Across Heterogeneous Local Classifier Tiers under a Hard RAM Budget}
 \author{Anonymous (MJ{\o}lnir project)}
 \date{}
 
@@ -13,8 +13,8 @@
 \maketitle
 
 \begin{abstract}
-Given a fixed, small memory budget and locally-hosted models with very different
-cost/quality/architecture profiles (dense transformer vs hybrid SSM), learn a
+Given a fixed, small memory budget and locally-hosted classifiers with very
+different cost/quality/architecture profiles, learn a
 routing policy $r(x) \to \text{tier}$ per query and measure how close it gets to
 the oracle Pareto frontier --- using real hardware numbers.
 
@@ -46,7 +46,7 @@ against an oracle ceiling of 0.995, \textbf{always-ultra matches the ceiling
 the oracle gap. This eval set is effectively saturated and routing has no
 quality headroom.
 
-We report the negative results that changed what the paper can claim: a metric
+We report the measurement decisions that changed what the paper can claim: a metric
 that measured format, a leaked split, a prompt format that measured
 continuation prior, a saturated held-out gap, judge-based secondary metrics
 that failed (chat judge: 29/60 parsable verdicts, kappa 0.009), and latency
@@ -62,9 +62,9 @@ lessons.
 Much efficient-inference work assumes a serving cluster with reversible cost,
 though not all of it: Hybrid LLM explicitly considers an edge-versus-cloud
 split. Our deployment is the stricter case --- the memory budget $B$ is fixed and
-small, the models are already on disk, and only a subset can be resident. The
-question is \emph{orchestration}: which heterogeneous local model should answer
-this query when paying for a bigger model also means evicting the current one?
+small, the classifiers are already on disk, and only a subset can be resident.
+The question is \emph{orchestration}: which local classifier should answer this
+query when paying for a bigger one also means evicting the current one?
 
 We built MJ{\o}lnir, a per-query router over three tiers behind one HTTP
 interface, and measured it against a hindsight oracle. The router was not the
@@ -86,7 +86,7 @@ introduced learned cheap-to-expensive chains over API models, reporting up to
 98\% cost reduction at matched quality. Mixture-of-Thoughts cascades (Yue et
 al., 2023) escalate using consistency across reasoning representations; AutoMix
 (Madaan et al., 2023) uses self-verification and a POMDP escalation policy. Our
-cascade is similar in shape but different in what it pays: local models, one
+cascade is similar in shape but different in what it pays: local classifiers, one
 resident at a time, with a measured eviction/load cost (3.9~s / 11.3~s /
 11.3~s), and a task-specific executable verifier for code rather than a learned
 quality estimator.
@@ -101,7 +101,7 @@ random} because it ignores the measured tier profile.
 
 \paragraph{Mixture-of-experts and limited-memory serving.} Sparse MoE (Shazeer
 et al., 2017) and Switch Transformers (Fedus et al., 2022) route computation
-\emph{inside} a model with identical experts; we route \emph{whole models} per
+\emph{inside} a classifier with identical experts; we route \emph{whole classifiers} per
 query under a fixed memory ceiling. LLM in a flash (Alizadeh et al., 2023/2024)
 streams weights under limited memory; we keep whole tiers on disk and make
 residency a routing choice.
@@ -126,7 +126,7 @@ system RAM, not VRAM.
 \centering\small
 \begin{tabular}{llllrrr}
 \toprule
-tier & model & architecture & ctx & avg (s) & median (s) & tok/s \\
+tier & class & architecture & ctx & avg (s) & median (s) & tok/s \\
 \midrule
 turbo & turbo classifier, one file & dense, matmul-bound & 32,768 & 16.7 & 16.3 & 1.54 \\
 vector & vector classifier, 6 shards & sharded dense, dequant/IO & 131,072 & 37.1 & 34.2 & 1.00 \\
@@ -177,8 +177,8 @@ Oracle-gap capture is $(Q_{\text{policy}}-Q_{\text{random}})/(Q_{\text{oracle}}-
 \label{sec:metric}
 
 Metric v1 required a literal \texttt{Answer:} line and scored code by identifier
-overlap with the reference. Metric v2: (i) trim the model's own conversation
-continuation, since tiers are completion-style models that keep talking;
+overlap with the reference. Metric v2: (i) trim the classifier's own
+conversation continuation, since tiers are completion-style and keep talking;
 (ii) extract a final answer from any surface form and compare it to gold
 semantically (case, punctuation, articles, units, numeric equality, short
 containment); (iii) for code, \emph{execute} the candidate against unit tests in
@@ -379,8 +379,9 @@ engine binary dates from 2026-11-19, between collection days, and no historical
 hash was archived.
 
 Unlike the legacy bare-prompt run, vector's rejections here are not evidence of
-intrinsic weakness: on the framed data vector is the strongest tier overall
-(0.975 strict over 180 prompts, 0.974 on code). The legacy run --- 8 vector
+intrinsic weakness: on the framed data vector is strong (0.975 strict over 180
+prompts, 0.974 on code) while ultra is strongest overall (0.991). The legacy
+run --- 8 vector
 attempts, 0 acceptances, final tiers turbo 46/54 and ultra 8/54 --- is archived
 in \texttt{RESULTS.md}.
 

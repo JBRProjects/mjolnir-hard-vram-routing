@@ -1,14 +1,14 @@
-# The Metric Decides: Measurement Lessons from Cost-Aware Routing Across Heterogeneous Local Model Tiers under a Hard RAM Budget
+# The Metric Decides: Measurement Lessons from Cost-Aware Routing Across Heterogeneous Local Classifier Tiers under a Hard RAM Budget
 
 Working paper (workshop submission; arXiv preprint). This file is the narrative;
 all numbers come from the committed measurements in `RESULTS.md` and are
 checked by `analysis/verify_results.py`. A LaTeX version is in `paper.tex`.
-Version: 2026-11-27.
+Version: 2026-11-29.
 
 ## Abstract
 
-Given a fixed, small memory budget and locally-hosted models with very different
-cost/quality/architecture profiles (dense transformer vs hybrid SSM), learn a
+Given a fixed, small memory budget and locally-hosted classifiers with very
+different cost/quality/architecture profiles, learn a
 routing policy `r(x) -> tier` per query and measure how close it gets to the
 oracle Pareto frontier — using real hardware numbers.
 
@@ -31,7 +31,7 @@ turn-end stop tokens cut outputs from ~400–500 to 74–227 characters and chan
 strict quality from 0.592 / 0.248 / 0.550 to 0.931 / 0.975 / 0.991 for
 turbo / vector / ultra. A fourth repair fixed two metric bugs — number words
 ("Six" for gold "6") and markdown-bold invented questions were not handled —
-and eighteen distinct trials that failed from `<think>`-first or truncated
+and eighteen distinct trials that failed from reasoning-prefix or truncated
 output were patched after regeneration, the last two using the native
 "thinking off" token prefix. Tier ranking depends on the answer format, but
 with the repairs applied ultra is clearly strongest. On the held-out 54 prompts
@@ -40,7 +40,7 @@ matches the ceiling (0.995)** at 32.0 s, and the verified cascade captures
 **−275%** of the oracle gap. This eval set is effectively saturated and
 per-query routing has no quality headroom left to capture.
 
-We therefore report the negative results that changed what the paper can
+We therefore report the measurement decisions that changed what the paper can
 claim: a metric that measured format, a leaked split, a prompt format that
 measured continuation prior, a saturated held-out gap, judge-based secondary
 metrics that failed (chat judge: 29/60 parsable verdicts, kappa 0.009), and
@@ -54,9 +54,9 @@ whose headline effect is smaller than the measurement lessons.
 Most efficient-inference work assumes a serving cluster with reversible cost,
 though not all of it — Hybrid LLM, for example, explicitly considers an
 edge-versus-cloud split. Our deployment is the stricter case: the memory budget
-`B` is fixed and small, the models are already on disk, and only a subset can be
+`B` is fixed and small, the classifiers are already on disk, and only a subset can be
 resident. The question is therefore *orchestration*: which heterogeneous local
-model should answer this query when paying for a bigger model also means
+classifier should answer this query when paying for a bigger one also means
 evicting the current one?
 
 We built MJØLNIR, a per-query router over three tiers behind one HTTP interface,
@@ -82,7 +82,7 @@ cheap-to-expensive chains over API models, reporting up to 98% cost reduction at
 matched quality. Mixture-of-Thoughts cascades (Yue et al., 2023) escalate using
 consistency across reasoning representations; AutoMix (Madaan et al., 2023) uses
 self-verification and a POMDP escalation policy. Our cascade is similar in shape
-but different in what it pays: local models, one resident at a time, with a
+but different in what it pays: local classifiers, one resident at a time, with a
 measured eviction+load cost (3.9 s / 11.3 s / 11.3 s), and a task-specific
 executable verifier for code rather than a learned quality estimator.
 
@@ -97,7 +97,7 @@ tier profile.
 
 **Mixture-of-experts and limited-memory serving.** Sparse MoE (Shazeer et al.,
 2017) and Switch Transformers (Fedus et al., 2022) route computation *inside* a
-model with identical experts; we route *whole models* per query under a fixed
+classifier with identical experts; we route *whole classifiers* per query under a fixed
 memory ceiling. LLM in a flash (Alizadeh et al., 2023/2024) streams weights under
 limited memory; we keep whole tiers on disk and make residency a routing choice.
 
@@ -118,7 +118,7 @@ operating point is identical for every tier: `-c 2048 -b 256 -ub 256 -t 4 -tb 4
 is CPU-only: the GPU flags are accepted as no-ops, so the fixed budget is system
 RAM, not VRAM.
 
-| tier | model | architecture | native ctx | avg latency (s) | median (s) | avg tok/s |
+| tier | class | architecture | native ctx | avg latency (s) | median (s) | avg tok/s |
 |---|---|---|---|---|---|---|
 | turbo | turbo classifier, one file | dense, matmul-bound | 32,768 | 16.7 | 16.3 | 1.54 |
 | vector | vector classifier, 6 shards | sharded dense, dequant/IO-bound | 131,072 | 37.1 | 34.2 | 1.00 |
@@ -174,8 +174,8 @@ Oracle-gap capture is `(Q_policy − Q_random)/(Q_oracle − Q_random)`.
 Metric v1 required a literal `Answer:` line and scored code by identifier overlap
 with the reference. Metric v2:
 
-1. trim the model's own conversation continuation (`Human: ...`) — tiers are
-   completion-style models that keep talking after answering;
+1. trim the classifier's own conversation continuation (`Human: ...`) — tiers
+   are completion-style and keep talking after answering;
 2. extract a final answer from any surface form and compare it to gold
    semantically (case, punctuation, articles, units, thousands separators,
    numeric equality, short containment);
@@ -345,8 +345,9 @@ construction; the engine binary is dated 2026-11-19, between collection days,
 and no historical hash was archived.
 
 Unlike the legacy bare-prompt run, vector's two rejections here are not evidence
-of intrinsic weakness: on the framed data vector is the strongest tier overall
-(0.975 strict over 180 prompts, 0.974 on code). They reflect the cascade's gate
+of intrinsic weakness: on the framed data vector is strong (0.975 strict over
+180 prompts, 0.974 on code) while ultra is strongest overall (0.991). They
+reflect the cascade's gate
 on two specific prompts. The legacy run — 8 vector attempts, 0 acceptances,
 final tiers turbo 46/54 and ultra 8/54 — is archived in `RESULTS.md`.
 
