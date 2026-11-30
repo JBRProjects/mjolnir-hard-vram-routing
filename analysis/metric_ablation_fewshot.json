@@ -9,7 +9,7 @@
    "task": {
     "code_gen": {
      "turbo": 0.925,
-     "ultra": 0.979167,
+     "ultra": 0.990278,
      "vector": 0.973611
     },
     "factual_qa": {
@@ -19,13 +19,13 @@
     },
     "reasoning": {
      "turbo": 0.916667,
-     "ultra": 0.966667,
+     "ultra": 0.983333,
      "vector": 0.966667
     }
    },
    "tier": {
     "turbo": 0.930556,
-    "ultra": 0.981944,
+    "ultra": 0.991204,
     "vector": 0.974537
    }
   },
@@ -36,7 +36,7 @@
    "task": {
     "code_gen": {
      "turbo": 0.925,
-     "ultra": 0.979167,
+     "ultra": 0.990278,
      "vector": 0.973611
     },
     "factual_qa": {
@@ -46,13 +46,13 @@
     },
     "reasoning": {
      "turbo": 0.916667,
-     "ultra": 0.966667,
+     "ultra": 0.983333,
      "vector": 0.966667
     }
    },
    "tier": {
     "turbo": 0.930556,
-    "ultra": 0.981944,
+    "ultra": 0.991204,
     "vector": 0.974537
    }
   },
@@ -63,7 +63,7 @@
    "task": {
     "code_gen": {
      "turbo": 0.925,
-     "ultra": 0.979167,
+     "ultra": 0.990278,
      "vector": 0.973611
     },
     "factual_qa": {
@@ -73,13 +73,13 @@
     },
     "reasoning": {
      "turbo": 0.916667,
-     "ultra": 0.966667,
+     "ultra": 0.983333,
      "vector": 0.966667
     }
    },
    "tier": {
     "turbo": 0.930556,
-    "ultra": 0.981944,
+    "ultra": 0.991204,
     "vector": 0.974537
    }
   },
@@ -90,7 +90,7 @@
    "task": {
     "code_gen": {
      "turbo": 0.925,
-     "ultra": 0.979167,
+     "ultra": 0.990278,
      "vector": 0.973611
     },
     "factual_qa": {
@@ -100,13 +100,13 @@
     },
     "reasoning": {
      "turbo": 0.916667,
-     "ultra": 0.966667,
+     "ultra": 0.983333,
      "vector": 0.966667
     }
    },
    "tier": {
     "turbo": 0.930556,
-    "ultra": 0.981944,
+    "ultra": 0.991204,
     "vector": 0.974537
    }
   }

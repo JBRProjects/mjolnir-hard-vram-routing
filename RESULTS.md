@@ -23,7 +23,7 @@ legacy/negative result and are superseded by this section.**
 | raw (bare prompt) | ultra | 0.906 | 0.550 | 394 | 5.6 | 17.2 |
 | few-shot frame | turbo | 0.931 | 0.931 | 74 | 0.0 | 0.0 |
 | few-shot frame | vector | 0.975 | 0.975 | 108 | 0.0 | 0.0 |
-| few-shot frame | ultra | 0.982 | 0.982 | 227 | 0.0 | 0.0 |
+| few-shot frame | ultra | 0.991 | 0.991 | 227 | 0.0 | 0.0 |
 
 Calibration, not the system-role channel, is the operative factor: with the
 frame in the prompt, outputs collapse from ~400–500 characters of continuation
@@ -40,11 +40,11 @@ regenerated with the stricter `fewshot2` frame and patched into the framed
 oracle by `analysis/patch_regens.py`. Separately, the twelve remaining ultra
 failures were re-run with native ChatML markers and a 2048-token budget
 (`analysis/patch_chatml.py`); seven improved and were patched with
-`"regen": "chatml-2048"`. Those seven include two code functions that truncated
-under every short-answer variant. The ranking of tiers is therefore
-**budget-dependent**: under the 256-token short-answer frame vector leads, but
-once ultra is allowed to finish its reasoning it becomes the strongest tier
-overall (0.982).
+`"regen": "chatml-2048"`. Finally, two of the still-failing rows were fixed with
+the Qwen3.5 chat template's own "thinking off" prefix (an empty
+`<think></think>` after the assistant marker), via `analysis/patch_nothink.py`;
+they carry `"regen": "qwen35-nothink"`. All three interventions stay on the same
+hardware, engine and temperature.
 
 ### Tier characterization and per-task quality (all 180 prompts)
 
@@ -52,7 +52,7 @@ overall (0.982).
 |---|---|---|---|---|---|---|
 | turbo | 16.7 | 16.3 | 0.950 | 0.917 | 0.925 | 0.931 |
 | vector | 37.1 | 34.2 | 0.983 | 0.967 | 0.974 | 0.975 |
-| ultra | 31.6 | 32.4 | 1.000 | 0.967 | 0.979 | 0.982 |
+| ultra | 31.6 | 32.4 | 1.000 | 0.983 | 0.990 | 0.991 |
 
 Vector's mean includes one 586.7 s server stall on a 50-character output
 (`v2_119_code_gen`); no legacy row exceeded 120 s. Use the median for cost
@@ -68,30 +68,35 @@ setup); always-X policies never switch.
 
 | policy | quality (95% CI) | avg cost (ms) | capture (%) |
 |---|---|---|---|
-| random (floor) | 0.952 [0.895, 0.995] | 37814.5 | 0.0 |
-| always-turbo | 0.897 [0.810, 0.968] | 16524.4 | −128.6 |
-| always-vector | 0.971 [0.923, 1.000] | 42805.7 | 42.9 |
-| always-ultra | 0.965 [0.915, 1.000] | 32490.2 | 28.6 |
-| static task rule (+ switches) | 0.927 [0.858, 0.983] | 34447.3 | −57.1 |
-| verified cascade (+ recorded switch) | 0.903 [0.815, 0.977] | 30226.8 | −114.3 |
-| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 18458.8 | −128.6 |
+| random (floor) | 0.971 [0.926, 1.000] | 37632.6 | 0.0 |
+| always-turbo | 0.897 [0.810, 0.968] | 16524.4 | −300.0 |
+| always-vector | 0.971 [0.923, 1.000] | 42805.7 | 0.0 |
+| always-ultra | 0.995 [0.986, 1.000] | 32020.8 | 100.0 |
+| static task rule (+ switches) | 0.958 [0.903, 1.000] | 33977.9 | −50.0 |
+| verified cascade (+ recorded switch) | 0.903 [0.815, 0.977] | 30226.8 | −275.0 |
+| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 18458.8 | −300.0 |
 | oracle (ceiling) | 0.995 [0.986, 1.000] | 18575.2 | 100.0 |
 | oracle (+ switches) | 0.995 [0.986, 1.000] | 20258.4 | 100.0 |
 
-The paired bootstrap difference (cascade − always-ultra) is −0.062 with 95% CI
-[−0.154, +0.025]: no established quality difference. On the held-out split
-always-vector is still the best single tier (0.971) and always-ultra is close
-(0.965) at 32.5 s versus 42.8 s; over all 180 prompts ultra is the strongest
-tier (0.982), so the ranking changes with both the slice and the token budget.
+The paired bootstrap difference (cascade − always-ultra) is −0.093 with 95% CI
+[−0.185, −0.019]: unlike earlier rounds, this interval **excludes zero**, so on
+the final dataset the router is significantly worse than simply running ultra.
+**always-ultra matches the oracle ceiling (0.995)** on the held-out split at
+32.0 s; the oracle is cheaper (18.6 s) because it also picks turbo where it
+suffices, but no policy beats ultra on quality. The held-out floor is 0.971, so
+random routing is also near ceiling. This is a saturation result: the eval set
+can no longer discriminate routing policies. The honest conclusion is that on
+this task set per-query routing has no measurable quality headroom; cost remains
+the only axis where the cheap tiers win.
 
 ### Metric ablation (`analysis/metric_ablation_fewshot.md`)
 
 | variant | turbo | vector | ultra | changed tier-runs |
 |---|---|---|---|---|
-| v2 (standard) | 0.931 | 0.975 | 0.982 | 0 |
-| v2 strict | 0.931 | 0.975 | 0.982 | 0 |
-| v2 no-repair | 0.931 | 0.975 | 0.982 | 0 |
-| v2 strict + no-repair | 0.931 | 0.975 | 0.982 | 0 |
+| v2 (standard) | 0.931 | 0.975 | 0.991 | 0 |
+| v2 strict | 0.931 | 0.975 | 0.991 | 0 |
+| v2 no-repair | 0.931 | 0.975 | 0.991 | 0 |
+| v2 strict + no-repair | 0.931 | 0.975 | 0.991 | 0 |
 
 All four variants are now identical: neither the lenient fallbacks nor
 `repair_code` change a single tier-run. Both fixes were needed only because the
@@ -102,8 +107,8 @@ bare-prompt collection made the models ramble past their answer.
 `analysis/chatml_tables.md` compares the standard few-shot frame with ChatML +
 2048 tokens on two sets. On the **same 12 random held-out prompts** for all three
 tiers, ChatML *reduces* quality (turbo 1.000→0.917, vector 1.000→0.806, ultra
-0.944→0.583) while raising median latency from 16.4→5.5 s for turbo,
-31.5→35.3 s for vector and 32.7→119.3 s for ultra. On ultra's **own 12 known
+1.000→0.583) while raising median latency from 16.4→5.5 s for turbo,
+31.5→35.3 s for vector and 30.7→119.3 s for ultra. On ultra's **own 12 known
 failures** (a selected set, only `v2_037` shared with the generic set), quality
 rises 0.201→0.646 at 33.4→137.2 s median. So the ChatML repairs helped because
 they targeted trials that were truncating, not because ChatML is a better

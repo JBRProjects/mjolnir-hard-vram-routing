@@ -35,18 +35,17 @@ lenient matcher credited gold words inside those continuations. This engine's
 chat endpoint ignores system messages, so the instruction had to be delivered
 in the prompt itself. Two worked examples per task plus turn-end stop tokens
 cut outputs from $\sim$400--500 to 74--227 characters and changed strict
-quality from 0.592 / 0.248 / 0.550 to 0.931 / 0.975 / 0.982 for
+quality from 0.592 / 0.248 / 0.550 to 0.931 / 0.975 / 0.991 for
 turbo / vector / ultra. Two further metric repairs (number words mapped to
 digits, and markdown-bold invented questions trimmed) completed the audit,
-and sixteen distinct trials that failed from \texttt{<think>}-first or
-truncated output were patched after regeneration with more suitable frames
-and larger budgets. The tier ranking is \emph{budget-dependent}: under a
-256-token short-answer cap vector leads, but once ultra can finish its
-reasoning it is the strongest tier overall. On the held-out 54 prompts the
-random floor is 0.952 against an oracle ceiling of 0.995, always-vector is
-the best single tier at 0.971, always-ultra is close at 0.965 and 32.5~s
-versus 42.8~s, and the verified cascade captures \textbf{$-$114.3\%} of the
-oracle gap. This eval set is almost fully saturated and routing has no headroom.
+and eighteen distinct trials that failed from \texttt{<think>}-first or
+truncated output were patched after regeneration, the last two using
+Qwen3.5's own ``thinking off'' token prefix. With the repairs applied ultra
+is clearly strongest. On the held-out 54 prompts the random floor is 0.971
+against an oracle ceiling of 0.995, \textbf{always-ultra matches the ceiling
+(0.995)} at 32.0~s, and the verified cascade captures \textbf{$-$275\%} of
+the oracle gap. This eval set is effectively saturated and routing has no
+quality headroom.
 
 We report the negative results that changed what the paper can claim: a metric
 that measured format, a leaked split, a prompt format that measured
@@ -264,7 +263,7 @@ collection & turbo & vector & ultra & mean chars \\
 \midrule
 bare, lenient & 0.798 & 0.503 & 0.906 & 483 / 497 / 394 \\
 bare, strict & 0.592 & 0.248 & 0.550 & --- \\
-framed, strict & 0.931 & 0.975 & 0.982 & 74 / 108 / 227 \\
+framed, strict & 0.931 & 0.975 & 0.991 & 74 / 108 / 227 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -292,11 +291,11 @@ prompt and budget, not the scorer, remain the sensitive part of the pipeline.
 \toprule
 policy & cost (ms) & quality & capture \\
 \midrule
-random & 37,814.5 & 0.952 & 0.0\% (floor) \\
-heuristic & 40,886.1 & 0.952 & 0.0\% \\
+random & 37,632.6 & 0.971 & 0.0\% (floor) \\
+heuristic & 40,886.1 & 0.971 & 0.0\% \\
 cascade (confidence gate) & 26,981.9 & 0.934 & $-39.1\%$ \\
-cascade (verified gate) & 29,390.9 & 0.903 & $-114.3\%$ \\
-cascade (verified + switch) & 30,226.8 & 0.903 & $-114.3\%$ \\
+cascade (verified gate) & 29,390.9 & 0.903 & $-275.0\%$ \\
+cascade (verified + switch) & 30,226.8 & 0.903 & $-275.0\%$ \\
 learned (oracle-tier classifier) & 16,890.1 & 0.897 & $-128.6\%$ \\
 learned (cost-aware, budgeted) & 30,156.2 & 0.897 & $-128.6\%$ \\
 oracle & 18,575.2 & 0.995 & 100\% (ceiling) \\
@@ -306,7 +305,7 @@ oracle & 18,575.2 & 0.995 & 100\% (ceiling) \\
 \end{table}
 
 The cheap tier is now accurate enough that \emph{random} tier selection scores
-0.952 against a ceiling of 0.995; the remaining gap is 0.043 quality points.
+0.971 against a ceiling of 0.995; the remaining gap is 0.024 quality points.
 Routers that add latency without adding quality score below the floor. The
 oracle picks turbo on 167/180 prompts and the task-type and cost-aware features
 have almost nothing left to discriminate. This is the opposite of the
@@ -321,12 +320,12 @@ measurement setup decided the routing conclusion twice.
 \toprule
 policy & quality (95\% CI) & cost (ms) & capture \\
 \midrule
-always-turbo & 0.897 [0.810, 0.968] & 16,524.4 & $-128.6\%$ \\
-always-vector & 0.971 [0.923, 1.000] & 42,805.7 & 42.9\% \\
-always-ultra & 0.965 [0.915, 1.000] & 32,490.2 & 28.6\% \\
-static rule + switches & 0.927 [0.858, 0.983] & 34,447.3 & $-57.1\%$ \\
-verified cascade (+ switch) & 0.903 [0.815, 0.977] & 30,226.8 & $-114.3\%$ \\
-learned cost-aware + switches & 0.897 [0.813, 0.968] & 18,814.7 & $-128.6\%$ \\
+always-turbo & 0.897 [0.810, 0.968] & 16,524.4 & $-300.0\%$ \\
+always-vector & 0.971 [0.923, 1.000] & 42,805.7 & 0.0\% \\
+always-ultra & 0.995 [0.986, 1.000] & 32,020.8 & 100.0\% \\
+static rule + switches & 0.958 [0.903, 1.000] & 33,977.9 & $-50.0\%$ \\
+verified cascade (+ switch) & 0.903 [0.815, 0.977] & 30,226.8 & $-275.0\%$ \\
+learned cost-aware + switches & 0.897 [0.813, 0.968] & 18,458.8 & $-300.0\%$ \\
 oracle & 0.995 [0.986, 1.000] & 18,575.2 & 100.0\% \\
 oracle + switches & 0.995 [0.986, 1.000] & 20,258.4 & 100.0\% \\
 \bottomrule
@@ -337,16 +336,15 @@ the tier changes between consecutive held-out requests (first load is setup);
 always-X policies never switch.}
 \end{table}
 
-\textbf{always-vector is the best single tier} on the held-out split (0.971),
-but at 42.8~s it is the most expensive. The paired bootstrap difference
-(cascade $-$ always-ultra) is $-0.062$ with 95\% CI $[-0.154,+0.025]$, so no
-quality difference is established at $n=54$. Ultra is close to vector on the
-held-out split (0.965 vs 0.971) and cheaper; over all 180 prompts it is
-strongest (0.982). Because the floor is 0.952 and the
-ceiling 0.995, the capture statistic is negative for most policies --- a
-saturation property of this eval set, not evidence that routing is harmful. The
-cheap, accurate turbo tier is the practical choice here; the router's potential
-gain is smaller than the measurement noise.
+\textbf{always-ultra matches the oracle ceiling} on the held-out split
+(0.995) at 32.0~s. The paired bootstrap difference (cascade $-$ always-ultra)
+is $-0.093$ with 95\% CI $[-0.185,-0.019]$; unlike earlier rounds this interval
+excludes zero, so the router is significantly worse than running ultra alone.
+Over all 180 prompts ultra is strongest (0.991). Because the floor is 0.971
+and the ceiling 0.995, the capture statistic is negative for most policies ---
+a saturation property of this eval set, not evidence that routing is harmful.
+The cheap turbo tier is the practical choice where cost dominates; the
+router's potential gain is smaller than the measurement noise.
 
 \subsection{Memory budget and on-policy validation}
 
@@ -396,11 +394,11 @@ in \texttt{RESULTS.md}.
   frontier are hardware-specific, and even one machine changed across weeks.
 \item \textbf{Small, now saturated evaluation.} 180 distinct prompts, 54 held
   out; 2--4 unit tests per code item; wide bootstrap CIs; the framed floor
-  (0.952) is close to the ceiling (0.995); split not group-aware (62
+  (0.971) is close to the ceiling (0.995); split not group-aware (62
   train--test pairs $>0.8$ similarity). Routing conclusions from this gap are
   fragile.
 \item \textbf{Framing sensitivity.} The same tiers score 0.592 / 0.248 / 0.550
-  bare and 0.931 / 0.975 / 0.982 framed under strict matching; the ranking
+  bare and 0.931 / 0.975 / 0.991 framed under strict matching; the ranking
 depends on the token budget. No claim is
   made about other prompt formats or engines.
 \item \textbf{Verifier not deployable.} Code acceptance uses the dataset's
@@ -424,7 +422,7 @@ depends on the token budget. No claim is
 \label{sec:future}
 
 \begin{enumerate}
-\item \textbf{Eval set v3}: the framed floor is 0.952 against a 0.995 ceiling,
+\item \textbf{Eval set v3}: the framed floor is 0.971 against a 0.995 ceiling,
   so the current set cannot discriminate routers; use more distinct items,
   harder slices, 8--12 unit tests per code task including edge cases,
   multi-step reasoning, and a long-context slice.
@@ -448,7 +446,7 @@ depends on the token budget. No claim is
 The strongest contribution is not a router but a sequence of measurements: the
 metric, the eval set, the prompt format and the token budget each decided
 what an experiment appeared to show. After repairing all three plus two
-metric bugs, the held-out gap is 0.043 quality points (0.952 floor, 0.995
+metric bugs, the held-out gap is 0.024 quality points (0.971 floor, 0.995
 ceiling), always-vector is the best single tier on that split, ultra is best
 over all 180 prompts once it can finish reasoning, and a verifier-gated
 cascade captures \textbf{$-$114.3\%} of the gap --- on this

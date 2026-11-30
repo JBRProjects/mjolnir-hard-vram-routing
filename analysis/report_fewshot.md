@@ -9,15 +9,15 @@ Prompts: 180 (test split: 54)
 |---|---|---|---|---|---|---|
 | turbo | 180 | 0 | 16.7 | 16.3 | 26.7 | 1.54 |
 | vector | 180 | 0 | 37.1 | 34.2 | 55.7 | 1.00 |
-| ultra | 180 | 0 | 37.4 | 32.6 | 52.7 | 1.16 |
+| ultra | 180 | 0 | 37.2 | 32.5 | 52.7 | 1.16 |
 
 ### Per-task quality (all prompts)
 
 | task | turbo | vector | ultra |
 |---|---|---|---|
-| code_gen | 0.925 | 0.974 | 0.979 |
+| code_gen | 0.925 | 0.974 | 0.990 |
 | factual_qa | 0.950 | 0.983 | 1.000 |
-| reasoning | 0.917 | 0.967 | 0.967 |
+| reasoning | 0.917 | 0.967 | 0.983 |
 
 ### Oracle tier distribution
 
@@ -45,20 +45,20 @@ Cost-aware learned router: lambda=0.05 selected on the training split (budget 22
 
 | policy | avg cost (ms) | quality | oracle-gap captured (%) |
 |---|---|---|---|
-| random | 37814.5 | 0.952 | 0.0% |
-| heuristic | 40886.1 | 0.934 | -42.9% |
-| cascade (confidence gate) | 26981.9 | 0.934 | -42.9% |
-| cascade (verified gate) | 29390.9 | 0.903 | -114.3% |
-| learned | 16890.1 | 0.897 | -128.6% |
+| random | 37632.6 | 0.971 | 0.0% |
+| heuristic | 40886.1 | 0.934 | -150.0% |
+| cascade (confidence gate) | 26981.9 | 0.934 | -150.0% |
+| cascade (verified gate) | 29390.9 | 0.903 | -275.0% |
+| learned | 16890.1 | 0.897 | -300.0% |
 | oracle | 18575.2 | 0.995 | 100.0% |
-| cascade (verified gate + tier switch) | 30226.8 | 0.903 | -114.3% |
-| learned (cost-aware, budgeted) | 17898.0 | 0.897 | -128.6% |
+| cascade (verified gate + tier switch) | 30226.8 | 0.903 | -275.0% |
+| learned (cost-aware, budgeted) | 17898.0 | 0.897 | -300.0% |
 
 ### Cost-aware learned router: quality/cost frontier (sklearn-logreg (n=378))
 
 | cost penalty lambda | avg cost (ms) | quality | tier mix |
 |---|---|---|---|
-| 0.00 | 32683.4 | 0.965 | turbo:0, vector:2, ultra:52 |
+| 0.00 | 32213.9 | 0.995 | turbo:0, vector:2, ultra:52 |
 | 0.05 | 17898.0 | 0.897 | turbo:51, vector:3, ultra:0 |
 | 0.10 | 16524.4 | 0.897 | turbo:54, vector:0, ultra:0 |
 | 0.20 | 16524.4 | 0.897 | turbo:54, vector:0, ultra:0 |
@@ -70,7 +70,7 @@ Cost-aware learned router: lambda=0.05 selected on the training split (budget 22
 
 | feature subset | agreement | avg cost (ms) | quality | capture (%) |
 |---|---|---|---|---|
-| length only | 0.889 | 16524.4 | 0.897 | -92.0% |
-| task keywords only | 0.889 | 16524.4 | 0.897 | -92.0% |
-| surface ratios only | 0.889 | 16524.4 | 0.897 | -92.0% |
-| all features | 0.870 | 16927.9 | 0.897 | -92.0% |
+| length only | 0.889 | 16524.4 | 0.897 | -140.0% |
+| task keywords only | 0.889 | 16524.4 | 0.897 | -140.0% |
+| surface ratios only | 0.889 | 16524.4 | 0.897 | -140.0% |
+| all features | 0.870 | 16927.9 | 0.897 | -140.0% |

@@ -2,7 +2,7 @@
  "ablation": [
   {
    "agreement": 0.8888888888888888,
-   "capture": -91.99999999999983,
+   "capture": -140.00000000000043,
    "cost_ms": 16524.394950002144,
    "n_features": 2,
    "quality": 0.8966049382716049,
@@ -10,7 +10,7 @@
   },
   {
    "agreement": 0.8888888888888888,
-   "capture": -91.99999999999983,
+   "capture": -140.00000000000043,
    "cost_ms": 16524.394950002144,
    "n_features": 3,
    "quality": 0.8966049382716049,
@@ -18,7 +18,7 @@
   },
   {
    "agreement": 0.8888888888888888,
-   "capture": -91.99999999999983,
+   "capture": -140.00000000000043,
    "cost_ms": 16524.394950002144,
    "n_features": 2,
    "quality": 0.8966049382716049,
@@ -26,7 +26,7 @@
   },
   {
    "agreement": 0.8703703703703703,
-   "capture": -91.99999999999983,
+   "capture": -140.00000000000043,
    "cost_ms": 16927.85144259418,
    "n_features": 7,
    "quality": 0.8966049382716049,
@@ -35,14 +35,14 @@
  ],
  "frontier": [
   {
-   "cost_ms": 32683.358,
+   "cost_ms": 32213.928,
    "lambda": 0.0,
    "mix": {
     "turbo": 0,
     "ultra": 52,
     "vector": 2
    },
-   "quality": 0.964506
+   "quality": 0.99537
   },
   {
    "cost_ms": 17898.02,
@@ -113,7 +113,7 @@
  "per_task_quality": {
   "code_gen": {
    "turbo": 0.925,
-   "ultra": 0.979167,
+   "ultra": 0.990278,
    "vector": 0.973611
   },
   "factual_qa": {
@@ -123,38 +123,38 @@
   },
   "reasoning": {
    "turbo": 0.916667,
-   "ultra": 0.966667,
+   "ultra": 0.983333,
    "vector": 0.966667
   }
  },
  "policies": {
   "cascade (confidence gate)": {
-   "capture_pct": -42.857,
+   "capture_pct": -150.0,
    "cost_ms": 26981.92,
    "quality": 0.933642
   },
   "cascade (verified gate + tier switch)": {
-   "capture_pct": -114.286,
+   "capture_pct": -275.0,
    "cost_ms": 30226.813,
    "quality": 0.902778
   },
   "cascade (verified gate)": {
-   "capture_pct": -114.286,
+   "capture_pct": -275.0,
    "cost_ms": 29390.887,
    "quality": 0.902778
   },
   "heuristic": {
-   "capture_pct": -42.857,
+   "capture_pct": -150.0,
    "cost_ms": 40886.093,
    "quality": 0.933642
   },
   "learned": {
-   "capture_pct": -128.571,
+   "capture_pct": -300.0,
    "cost_ms": 16890.149,
    "quality": 0.896605
   },
   "learned (cost-aware, budgeted)": {
-   "capture_pct": -128.571,
+   "capture_pct": -300.0,
    "cost_ms": 17898.02,
    "quality": 0.896605
   },
@@ -165,8 +165,8 @@
   },
   "random": {
    "capture_pct": 0.0,
-   "cost_ms": 37814.549,
-   "quality": 0.95216
+   "cost_ms": 37632.597,
+   "quality": 0.970679
   }
  },
  "prompts": 180,
@@ -181,10 +181,10 @@
    "runs": 180
   },
   "ultra": {
-   "avg_latency_s": 37.359,
-   "avg_tok_per_s": 1.1559,
+   "avg_latency_s": 37.218,
+   "avg_tok_per_s": 1.1616,
    "errors": 0,
-   "median_latency_s": 32.582,
+   "median_latency_s": 32.503,
    "p90_latency_s": 52.678,
    "runs": 180
   },

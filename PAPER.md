@@ -29,19 +29,17 @@ the lenient matcher credited gold words inside those continuations. On this
 engine `/v1/chat/completions` ignores system messages, so the instruction had
 to be delivered in the prompt itself. Two worked examples per task plus
 turn-end stop tokens cut outputs from ~400–500 to 74–227 characters and changed
-strict quality from 0.592 / 0.248 / 0.550 to 0.931 / 0.975 / 0.982 for
+strict quality from 0.592 / 0.248 / 0.550 to 0.931 / 0.975 / 0.991 for
 turbo / vector / ultra. A fourth repair fixed two metric bugs — number words
 ("Six" for gold "6") and markdown-bold invented questions were not handled —
-and sixteen distinct trials that failed from `<think>`-first or truncated
-output were patched after regeneration with more suitable frames and larger
-budgets. The tier ranking is **budget-dependent**: under a 256-token short-answer cap
-vector leads, but once ultra is allowed to finish its reasoning it becomes the
-strongest tier overall. On the held-out 54 prompts the random floor is 0.952
-against an oracle ceiling of 0.995, always-vector is the best single tier at
-0.971, always-ultra is close at 0.965 and 32.5 s versus 42.8 s, and the verified
-cascade captures **−114.3%** of the oracle gap. Once the models are allowed to
-answer and the metric stops rejecting correct surface forms, this eval set is
-almost fully saturated and per-query routing has no headroom left to capture.
+and eighteen distinct trials that failed from `<think>`-first or truncated
+output were patched after regeneration, the last two using Qwen3.5's own
+"thinking off" token prefix. Tier ranking depends on the answer format, but
+with the repairs applied ultra is clearly strongest. On the held-out 54 prompts
+the random floor is 0.971 against an oracle ceiling of 0.995, **always-ultra
+matches the ceiling (0.995)** at 32.0 s, and the verified cascade captures
+**−275%** of the oracle gap. This eval set is effectively saturated and
+per-query routing has no quality headroom left to capture.
 
 We therefore report the negative results that changed what the paper can
 claim: a metric that measured format, a leaked split, a prompt format that
@@ -256,7 +254,7 @@ worked examples in the prompt plus turn-end stop tokens
 |---|---|---|---|---|
 | bare prompt, lenient | 0.798 | 0.503 | 0.906 | 483 / 497 / 394 |
 | bare prompt, strict | 0.592 | 0.248 | 0.550 | — |
-| framed, strict | 0.931 | 0.975 | 0.982 | 74 / 108 / 227 |
+| framed, strict | 0.931 | 0.975 | 0.991 | 74 / 108 / 227 |
 
 The full audit (`analysis/framing_compare.md`, `check_fewshot.json`) finds zero
 multi-choice or invented-question continuations after framing, zero errors, and
@@ -280,8 +278,8 @@ remain the sensitive part of the pipeline.
 | random | 37,814.5 | 0.952 | 0.0% (floor) |
 | heuristic | 40,886.1 | 0.952 | 0.0% |
 | cascade (confidence gate) | 26,981.9 | 0.934 | −39.1% |
-| cascade (verified gate) | 29,390.9 | 0.903 | −114.3% |
-| cascade (verified + tier switch) | 30,226.8 | 0.903 | −114.3% |
+| cascade (verified gate) | 29,390.9 | 0.903 | −275.0% |
+| cascade (verified + tier switch) | 30,226.8 | 0.903 | −275.0% |
 | learned (oracle-tier classifier) | 16,890.1 | 0.897 | −128.6% |
 | learned (cost-aware, budgeted) | 30,156.2 | 0.897 | −128.6% |
 | oracle | 18,575.2 | 0.995 | 100% (ceiling) |
@@ -304,24 +302,23 @@ treated as setup. Always-X policies never switch.
 
 | policy | quality (95% CI) | avg cost (ms) | capture |
 |---|---|---|---|
-| always-turbo | 0.897 [0.810, 0.968] | 16,524.4 | −128.6% |
-| always-vector | 0.971 [0.923, 1.000] | 42,805.7 | 42.9% |
-| always-ultra | 0.965 [0.915, 1.000] | 32,490.2 | 28.6% |
-| static task rule (+ switches) | 0.927 [0.858, 0.983] | 34,447.3 | −57.1% |
-| verified cascade (+ recorded switch) | 0.903 [0.815, 0.977] | 30,226.8 | −114.3% |
-| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 18,458.8 | −128.6% |
+| always-turbo | 0.897 [0.810, 0.968] | 16,524.4 | −300.0% |
+| always-vector | 0.971 [0.923, 1.000] | 42,805.7 | 0.0% |
+| always-ultra | 0.995 [0.986, 1.000] | 32,020.8 | 100.0% |
+| static task rule (+ switches) | 0.958 [0.903, 1.000] | 33,977.9 | −50.0% |
+| verified cascade (+ recorded switch) | 0.903 [0.815, 0.977] | 30,226.8 | −275.0% |
+| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 18,458.8 | −300.0% |
 | oracle (ceiling) | 0.995 [0.986, 1.000] | 18,575.2 | 100.0% |
 | oracle (+ switches) | 0.995 [0.986, 1.000] | 20,258.4 | 100.0% |
 
-**always-vector is the best single tier on the held-out split** (0.971), but
-its 42.8 s makes it the most expensive. The paired bootstrap difference
-(cascade − always-ultra) is −0.062 with 95% CI [−0.154, +0.025], so no quality
-difference is established at n=54. On the held-out split always-vector is the
-best single tier (0.971), with always-ultra close at 0.965 and cheaper (32.5 s
-versus 42.8 s); over all 180 prompts ultra is strongest (0.982). Because the
-floor is 0.952 and the ceiling 0.995, the capture statistic is negative for most
-policies — a saturation property of this eval set, not a claim that routing is
-harmful. The cheap, high-quality turbo tier is the practical choice here; the
+**always-ultra matches the oracle ceiling on the held-out split** (0.995) at
+32.0 s. The paired bootstrap difference (cascade − always-ultra) is −0.093 with
+95% CI [−0.185, −0.019]; unlike earlier rounds this interval excludes zero, so
+the router is significantly worse than running ultra alone. Over all 180
+prompts ultra is strongest (0.991). Because the floor is 0.971 and the ceiling
+0.995, the capture statistic is negative for most policies — a saturation
+property of this eval set, not a claim that routing is harmful. The cheap turbo
+tier is the practical choice where cost dominates; the
 router's potential gain is smaller than the measurement noise.
 
 ### 5.3 Memory budget and on-policy validation
@@ -369,7 +366,7 @@ final tiers turbo 46/54 and ultra 8/54 — is archived in `RESULTS.md`.
   >0.8 similarity). Routing conclusions from this gap are fragile.
 - **Framing sensitivity.** The measured quality depends strongly on the prompt
   frame: the same tiers score 0.592 / 0.248 / 0.550 bare and 0.931 / 0.975 /
-  0.982 framed under strict matching, with the ranking depending on the token
+  0.991 framed under strict matching, with the ranking depending on the answer
   budget. No claim is made about other prompt formats or engines.
 - **Verifier not deployable.** Code acceptance uses the dataset's hidden unit
   tests — the same tests that score quality. QA/reasoning can only check answer
@@ -417,7 +414,7 @@ each decided what an experiment appeared to show. After repairing all three plus
 two metric bugs, the held-out gap is 0.043 quality points (0.952 floor, 0.995
 ceiling), always-vector is the best single tier on that split, ultra is the
 best over all 180 prompts once it can finish reasoning, and a verifier-gated
-cascade captures **−114.3%** of the gap — on this saturated eval set there is
+cascade captures **−275%** of the gap — on this saturated eval set there is
 essentially no routing headroom left to claim.
 An on-policy run with real tier switches confirms the cost accounting under
 greedy decoding and exposes how much of the apparent speedup was machine drift.

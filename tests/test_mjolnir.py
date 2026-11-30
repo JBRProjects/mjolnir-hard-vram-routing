@@ -298,6 +298,10 @@ def test_prompt_format():
     check("chatml keeps question", q in ch)
     check("chatml stops at turn end", "<|im_end|>" in ch_stop)
 
+    nh, nh_stop = format_prompt({"task": "reasoning", "prompt": q}, framing="nothink")
+    check("nothink emits empty think block", "<think>\n\n</think>" in nh)
+    check("nothink stops at turn end", "<|im_end|>" in nh_stop)
+
     brace = format_prompt({"task": "code_gen", "prompt": "Return {a: 1}."})[0]
     check("braces in prompts survive", "Return {a: 1}." in brace)
 

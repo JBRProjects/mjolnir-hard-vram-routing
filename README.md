@@ -79,9 +79,9 @@ The cycle-1 metric is still available for comparison: `--metric legacy`.
 ## Repro
 
 Primary collection (few-shot framing + strict matching; the legacy bare-prompt
-cycle-2 data is kept for comparison). Twenty-one distinct trials that truncated
-or misformatted were regenerated with stricter frames / larger budgets; sixteen
-that improved were patched across two rounds, each carrying a `"regen"` label
+cycle-2 data is kept for comparison). Twenty-three distinct trials that truncated
+or misformatted were regenerated with stricter frames / larger budgets; eighteen
+that improved were patched across three rounds, each carrying a `"regen"` label
 (`fewshot2` or `chatml-2048`). Ultra's ranking is budget-dependent:
 it is strongest overall once allowed to finish reasoning.
 
@@ -109,8 +109,11 @@ template (system messages are ignored), so a system prompt cannot fix it.
 `harness/prompt_format.py` therefore wraps each task prompt in a two-example
 answer frame and returns turn-end stop tokens. All harnesses default to
 `--framing fewshot`; `--framing fewshot2` is a stricter variant (explicit "start
-with the work, never write `<think>`") used only to regenerate the ten
-misformatted trials. `--framing raw` reproduces the legacy cycle-2 collection.
+with the work, never write `<think>`") used only to regenerate misformatted
+trials; `--framing chatml` adds native markers with a large budget; and
+`--framing nothink` reproduces Qwen3.5's own `enable_thinking=false` prefix
+(an empty `<think></think>` after the assistant marker). `--framing raw`
+reproduces the legacy cycle-2 collection.
 
 On-policy cascade on the primary data (needs the live engine and
 `harness/switch_cost.json`):

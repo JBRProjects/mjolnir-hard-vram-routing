@@ -8,7 +8,7 @@ Both tables use strict scoring on the same prompts; `few→ChatML` is the change
 |---|---|---|---|---|
 | turbo | 12 | 1.000 → 0.917 | 16.9 → 5.6 | 16.4 → 5.5 |
 | vector | 12 | 1.000 → 0.806 | 28.2 → 113.1 | 31.5 → 35.3 |
-| ultra | 12 | 0.944 → 0.583 | 30.7 → 241.7 | 32.7 → 119.3 |
+| ultra | 12 | 1.000 → 0.583 | 29.4 → 241.7 | 30.7 → 119.3 |
 
 ### Reasoning-specific: ultra's 12 original failures (selected set)
 

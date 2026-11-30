@@ -1,19 +1,19 @@
 ## On-policy vs off-policy cascade (live mode)
 
 Prompts: 54 (matched ids in both files).
-Random-routing floor Q=0.952, oracle ceiling Q=0.995 (recomputed from the off-policy scores on these ids).
+Random-routing floor Q=0.971, oracle ceiling Q=0.995 (recomputed from the off-policy scores on these ids).
 
 ### Policy comparison
 
 | policy | avg cost (ms) | avg gen (ms) | avg switch (ms) | avg reset (ms) | quality | oracle-gap captured (%) |
 |---|---|---|---|---|---|---|
-| off-policy cascade (gen only) | 29390.9 | 29390.9 | 0.0 | 0.0 | 0.903 | -114.3% |
-| off-policy cascade (+ measured switch) | 30226.8 | 29390.9 | 835.9 | 0.0 | 0.903 | -114.3% |
-| off-policy (normalized to today's hardware, gen only) | 22497.9 | 22497.9 | 0.0 | 0.0 | 0.903 | -114.3% |
-| off-policy (normalized to today's hardware, + switch) | 22989.0 | 22497.9 | 491.1 | 0.0 | 0.903 | -114.3% |
-| on-policy cascade (gen only) | 18074.8 | 18074.8 | 0.0 | 0.0 | 0.903 | -114.3% |
-| on-policy cascade (+ measured switch) | 18565.9 | 18074.8 | 491.1 | 0.0 | 0.903 | -114.3% |
-| on-policy cascade (+ reset to turbo) | 18699.3 | 18074.8 | 491.1 | 133.4 | 0.903 | -114.3% |
+| off-policy cascade (gen only) | 29390.9 | 29390.9 | 0.0 | 0.0 | 0.903 | -275.0% |
+| off-policy cascade (+ measured switch) | 30226.8 | 29390.9 | 835.9 | 0.0 | 0.903 | -275.0% |
+| off-policy (normalized to today's hardware, gen only) | 22497.9 | 22497.9 | 0.0 | 0.0 | 0.903 | -275.0% |
+| off-policy (normalized to today's hardware, + switch) | 22989.0 | 22497.9 | 491.1 | 0.0 | 0.903 | -275.0% |
+| on-policy cascade (gen only) | 18074.8 | 18074.8 | 0.0 | 0.0 | 0.903 | -275.0% |
+| on-policy cascade (+ measured switch) | 18565.9 | 18074.8 | 491.1 | 0.0 | 0.903 | -275.0% |
+| on-policy cascade (+ reset to turbo) | 18699.3 | 18074.8 | 491.1 | 133.4 | 0.903 | -275.0% |
 
 Recorded load/eviction cost (ms, measured 2026-11-11T22:13:26.8379896-05:00): turbo=3880, vector=11260, ultra=11310.
 

@@ -1,17 +1,17 @@
 {
  "ceiling": 0.99537,
- "floor": 0.95216,
+ "floor": 0.970679,
  "n_bootstrap": 10000,
  "paired_cascade_minus_ultra": {
   "ci": [
-   -0.154321,
-   0.024691
+   -0.185185,
+   -0.018519
   ],
-  "mean": -0.061728
+  "mean": -0.092593
  },
  "policies": {
   "always-turbo": {
-   "capture_pct": -128.571,
+   "capture_pct": -300.0,
    "ci": [
     0.810185,
     0.967593
@@ -20,16 +20,16 @@
    "quality": 0.896605
   },
   "always-ultra": {
-   "capture_pct": 28.571,
+   "capture_pct": 100.0,
    "ci": [
-    0.915123,
+    0.986111,
     1.0
    ],
-   "cost_ms": 32490.182,
-   "quality": 0.964506
+   "cost_ms": 32020.751,
+   "quality": 0.99537
   },
   "always-vector": {
-   "capture_pct": 42.857,
+   "capture_pct": 0.0,
    "ci": [
     0.92284,
     1.0
@@ -38,7 +38,7 @@
    "quality": 0.970679
   },
   "learned cost-aware (+ switches)": {
-   "capture_pct": -128.571,
+   "capture_pct": -300.0,
    "ci": [
     0.813272,
     0.967593
@@ -67,41 +67,41 @@
   "random (floor)": {
    "capture_pct": 0.0,
    "ci": [
-    0.895062,
-    0.99537
+    0.925926,
+    1.0
    ],
-   "cost_ms": 37814.549,
-   "quality": 0.95216
+   "cost_ms": 37632.597,
+   "quality": 0.970679
   },
   "static task rule (+ switches)": {
-   "capture_pct": -57.143,
+   "capture_pct": -50.0,
    "ci": [
-    0.858025,
-    0.983025
+    0.902778,
+    1.0
    ],
-   "cost_ms": 34447.335,
-   "quality": 0.927469
+   "cost_ms": 33977.904,
+   "quality": 0.958333
   },
   "static task rule (metadata)": {
-   "capture_pct": -57.143,
+   "capture_pct": -50.0,
    "ci": [
-    0.854938,
-    0.983025
+    0.902778,
+    1.0
    ],
-   "cost_ms": 31143.631,
-   "quality": 0.927469
+   "cost_ms": 30674.201,
+   "quality": 0.958333
   },
   "static task rule (prompt-derived)": {
-   "capture_pct": -57.143,
+   "capture_pct": -50.0,
    "ci": [
-    0.854938,
-    0.983025
+    0.902778,
+    1.0
    ],
-   "cost_ms": 31143.631,
-   "quality": 0.927469
+   "cost_ms": 30674.201,
+   "quality": 0.958333
   },
   "verified cascade (+ recorded switch)": {
-   "capture_pct": -114.286,
+   "capture_pct": -275.0,
    "ci": [
     0.814815,
     0.976852

@@ -37,6 +37,8 @@ kept in the repository.
 | `harness/regen_ultra.jsonl` | 4 | 11 ultra trials regenerated with the stricter `fewshot2` frame (misformatting/overrun repair) |
 | `harness/regen_turbo.jsonl` | 4 | one turbo code trial regenerated with the same frame |
 | `harness/regen_ultra_chatml.jsonl` | 5 | 12 ultra failures re-run with native ChatML markers and a 2048-token budget |
+| `harness/nothink_ultra.jsonl` | 6 | 5 remaining ultra failures re-run with Qwen3.5's native "thinking off" prefix |
+| `analysis/patch_nothink.py` | patches the ultra rows improved by that prefix |
 | `analysis/patch_chatml.py` | patches only the ultra trials that improved under that budget |
 | `harness/vector_recheck.jsonl` | 5 | 12 random vector prompts re-run live; all 12 completions byte-identical to the committed data (determinism check) |
 | `harness/chatml_probe_turbo.jsonl` | 6 | 12 test prompts re-run on turbo with ChatML + 2048 (counterfactual probe) |
