@@ -52,7 +52,6 @@ jobs:
           analysis/patch_chatml.py
           analysis/patch_nothink.py
           analysis/chatml_tables.py
-          analysis/model_metadata.py
           tests/test_mjolnir.py
 
       - name: Unit checks (extraction, execution scoring, routers, eval set)

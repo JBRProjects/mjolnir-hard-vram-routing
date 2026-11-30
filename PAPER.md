@@ -14,9 +14,8 @@ oracle Pareto frontier — using real hardware numbers.
 
 This paper's main finding is about the *measurement*, not the router. Across
 three live collections on a CPU-only local engine with a fixed system-RAM
-budget — a Qwen2.5-3B-Instruct dense transformer, a DeepSeek-R1-distilled
-Qwen3-8B, and a Qwythos/Claude-Mythos-derived 9B Qwen3.5 hybrid
-SSM/attention model — each time we repaired the measurement, the
+budget — three heterogeneous local classifiers with different size,
+architecture and latency profiles — each time we repaired the measurement, the
 publishable-looking conclusion changed. Cycle 1 used a format-sensitive metric
 and an eval set with only 20 distinct items leaked across the split; it said
 "route everything to the cheapest tier". Cycle 2 rebuilt the metric around
@@ -33,7 +32,7 @@ strict quality from 0.592 / 0.248 / 0.550 to 0.931 / 0.975 / 0.991 for
 turbo / vector / ultra. A fourth repair fixed two metric bugs — number words
 ("Six" for gold "6") and markdown-bold invented questions were not handled —
 and eighteen distinct trials that failed from `<think>`-first or truncated
-output were patched after regeneration, the last two using Qwen3.5's own
+output were patched after regeneration, the last two using the native
 "thinking off" token prefix. Tier ranking depends on the answer format, but
 with the repairs applied ultra is clearly strongest. On the held-out 54 prompts
 the random floor is 0.971 against an oracle ceiling of 0.995, **always-ultra
@@ -121,19 +120,17 @@ RAM, not VRAM.
 
 | tier | model | architecture | native ctx | avg latency (s) | median (s) | avg tok/s |
 |---|---|---|---|---|---|---|
-| turbo | Qwen2.5-3B-Instruct, one file | dense 36L, matmul-bound | 32,768 | 16.7 | 16.3 | 1.54 |
-| vector | Deepseek-R1-0528-Qwen3-8B, 6 shards | dense + YaRN 4x, DeepSeek-R1 distillation, dequant/IO-bound | 131,072 | 37.1 | 34.2 | 1.00 |
-| ultra | Qwythos 9B ("Claude Mythos 5 1M MTP"), 7 shards | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 1,048,576 | 31.6 | 32.4 | 1.13 |
+| turbo | turbo classifier, one file | dense, matmul-bound | 32,768 | 16.7 | 16.3 | 1.54 |
+| vector | vector classifier, 6 shards | sharded dense, dequant/IO-bound | 131,072 | 37.1 | 34.2 | 1.00 |
+| ultra | ultra classifier, 7 shards | hybrid SSM/attention, MTP | 1,048,576 | 31.6 | 32.4 | 1.13 |
 
 `avg tok/s` is the engine's `predicted_per_second`, i.e. tokens divided by
 *total request time including prefill*. With ~100 prefill tokens and 4–30-token
 answers it is dominated by prefill (≈7 tok/s on this CPU-only, 4-thread engine),
 not decode (~4 tok/s for ultra on long outputs). Use latency for cost claims.
 
-The model identities above are the GGUF `general.name` / `general.architecture`
-values in the shard files. The tiers therefore differ not only in size and
-architecture but also in lineage: a Qwen2.5 instruct model, a DeepSeek-R1
-distillation of Qwen3, and a Qwythos/Claude-Mythos-derived Qwen3.5 hybrid.
+The classifiers are referred to only by their tier roles; no model-level
+comparison is claimed.
 
 Vector's mean includes one 586.7 s server stall on a 50-character output; the
 median is the usable cost figure. Tokens/s are lower than in cycle 2 because
@@ -265,7 +262,7 @@ digits ("Six" → 6) and `trim_continuation` cuts markdown-bold invented questio
 neither the lenient fallbacks nor `repair_code` change a single tier-run.
 Twenty-three distinct trials were regenerated across three rounds; eighteen
 improved and were patched into the oracle (nine with `fewshot2`, seven with
-native ChatML markers and a 2048-token budget, and two with Qwen3.5's own
+native ChatML markers and a 2048-token budget, and two with the native
 ``thinking off'' prefix). Each patched entry carries its regeneration label.
 The prompt and budget, not the scorer, remain the sensitive part of the pipeline.
 
@@ -411,7 +408,7 @@ final tiers turbo 46/54 and ultra 8/54 — is archived in `RESULTS.md`.
 The strongest contribution of this work is not a router but a sequence of
 measurements: the metric, the eval split, the prompt format and the token budget
 each decided what an experiment appeared to show. After repairing the metric,
-split, prompt format, two metric bugs and Qwen3.5's reasoning switch, the
+split, prompt format, two metric bugs and the native reasoning switch, the
 held-out gap is 0.024 quality points (0.971 floor, 0.995 ceiling), always-ultra
 matches the ceiling on that split, and a verifier-gated cascade captures
 **−275%** of the gap — on this saturated eval set there is essentially no

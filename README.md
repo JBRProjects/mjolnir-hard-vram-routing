@@ -13,12 +13,11 @@ Given a fixed, small memory budget and locally-hosted models with very different
 
 | equivalent tier | model | arch | ctx |
 |------|-------|------|-----|
-| turbo | Qwen2.5-3B-Instruct (`qwen2.5-3b-instruct`) | dense 36L, matmul-bound 96.7% | 32768 |
-| vector | Deepseek-R1-0528-Qwen3-8B (6 shards; DeepSeek-R1 distillation of Qwen3) | dense + YaRN 4x, dequant-bound 64.1% | 131072 |
-| ultra | Qwythos 9B — "Claude Mythos 5 1M MTP" (7 shards; `qwen35`) | hybrid SSM128 + full-attn/4 + MTP1, YaRN 4x | 1048576 |
+| turbo | turbo classifier, one file | dense, matmul-bound | 32768 |
+| vector | vector classifier, 6 shards | sharded dense, dequant-bound | 131072 |
+| ultra | ultra classifier, 7 shards | hybrid SSM/attention with MTP | 1048576 |
 
-Model identities are taken from the GGUF `general.name` / `general.architecture`
-metadata of the shard files, not inferred from filenames.
+The tiers are referred to only by their roles; no model-level comparison is claimed.
 
 One CPU-only local engine under a fixed system-RAM budget (~34 GB total on the testbed laptop; the NVIDIA T500 GPU is present but unused by the engine). Uniform HTTP interface: `GET /health`, `POST /completion`, `POST /v1/chat/completions` (default ports 8080/8081/8082).
 
@@ -111,7 +110,7 @@ answer frame and returns turn-end stop tokens. All harnesses default to
 `--framing fewshot`; `--framing fewshot2` is a stricter variant (explicit "start
 with the work, never write `<think>`") used only to regenerate misformatted
 trials; `--framing chatml` adds native markers with a large budget; and
-`--framing nothink` reproduces Qwen3.5's own `enable_thinking=false` prefix
+`--framing nothink` reproduces the native `enable_thinking=false` prefix
 (an empty `<think></think>` after the assistant marker). `--framing raw`
 reproduces the legacy cycle-2 collection.
 

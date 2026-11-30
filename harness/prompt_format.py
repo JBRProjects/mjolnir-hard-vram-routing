@@ -133,7 +133,7 @@ _V2_STOP_EXTRA = ["\nProblem:", "\nRequest:", "**Question:", "**Answer:"]
 CHATML_TMPL = "<|im_start|>user\n{q}\n<|im_end|>\n<|im_start|>assistant\n"
 CHATML_STOP = ["<|im_end|>", "<|endoftext|>", "</s>"]
 
-# Qwen3.5's own chat template disables reasoning by emitting an empty,
+# The native chat template disables reasoning by emitting an empty,
 # already-closed <think> block after the assistant turn marker. Reproducing
 # that exact prefix is a template-level signal, unlike a prose instruction.
 NOTHINK_TMPL = ("<|im_start|>user\n{q}\n<|im_end|>\n"

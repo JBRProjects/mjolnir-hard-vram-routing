@@ -20,9 +20,8 @@ the oracle Pareto frontier --- using real hardware numbers.
 
 This paper's main finding is about the \emph{measurement}, not the router.
 Across three live collections on a CPU-only local engine with a fixed
-system-RAM budget --- a Qwen2.5-3B-Instruct dense transformer, a
-DeepSeek-R1-distilled Qwen3-8B, and a Qwythos/Claude-Mythos-derived 9B
-Qwen3.5 hybrid SSM/attention model --- each measurement repair changed the
+system-RAM budget --- three heterogeneous local classifiers with different
+size, architecture and latency profiles --- each measurement repair changed the
 publishable-looking conclusion. Cycle 1 used a format-sensitive metric and an
 eval set of 20 distinct items leaked across the split; it said ``route
 everything to the cheapest tier''. Cycle 2 rebuilt the metric around
@@ -40,7 +39,7 @@ turbo / vector / ultra. Two further metric repairs (number words mapped to
 digits, and markdown-bold invented questions trimmed) completed the audit,
 and eighteen distinct trials that failed from \texttt{<think>}-first or
 truncated output were patched after regeneration, the last two using
-Qwen3.5's own ``thinking off'' token prefix. With the repairs applied ultra
+the native ``thinking off'' token prefix. With the repairs applied ultra
 is clearly strongest. On the held-out 54 prompts the random floor is 0.971
 against an oracle ceiling of 0.995, \textbf{always-ultra matches the ceiling
 (0.995)} at 32.0~s, and the verified cascade captures \textbf{$-$275\%} of
@@ -129,9 +128,9 @@ system RAM, not VRAM.
 \toprule
 tier & model & architecture & ctx & avg (s) & median (s) & tok/s \\
 \midrule
-turbo & Qwen2.5-3B-Instruct, one file & dense 36L, matmul-bound & 32,768 & 16.7 & 16.3 & 1.54 \\
-vector & Deepseek-R1-0528-Qwen3-8B, 6 shards & dense + YaRN 4x, DeepSeek-R1 distillation & 131,072 & 37.1 & 34.2 & 1.00 \\
-ultra & Qwythos 9B (Claude Mythos 5), 7 shards & hybrid SSM128 + attn/4 + MTP1 & 1,048,576 & 31.6 & 32.4 & 1.13 \\
+turbo & turbo classifier, one file & dense, matmul-bound & 32,768 & 16.7 & 16.3 & 1.54 \\
+vector & vector classifier, 6 shards & sharded dense, dequant/IO & 131,072 & 37.1 & 34.2 & 1.00 \\
+ultra & ultra classifier, 7 shards & hybrid SSM/attention, MTP & 1,048,576 & 31.6 & 32.4 & 1.13 \\
 \bottomrule
 \end{tabular}
 \caption{Tiers and mean/median latency on the primary framed collection; vector's
@@ -277,7 +276,7 @@ maps number words to digits ("Six" $\to$ 6) and \texttt{trim\_continuation}
 cuts markdown-bold invented questions. Twenty-three distinct trials were
 regenerated across three rounds; eighteen improved and were patched (nine with
 the stricter \texttt{fewshot2} frame, seven with native ChatML markers and a
-2048-token budget, and two with Qwen3.5's own ``thinking off'' prefix). Each
+2048-token budget, and two with the native ``thinking off'' prefix). Each
 patched entry carries its regeneration label. The prompt and budget, not the
 scorer, remain the sensitive part of the pipeline.
 
@@ -447,7 +446,7 @@ depends on the token budget. No claim is
 The strongest contribution is not a router but a sequence of measurements: the
 metric, the eval set, the prompt format and the token budget each decided
 what an experiment appeared to show. After repairing the metric, split, prompt
-format, two metric bugs and Qwen3.5's reasoning switch, the held-out gap is
+format, two metric bugs and the native reasoning switch, the held-out gap is
 0.024 quality points (0.971 floor, 0.995 ceiling), always-ultra matches the
 ceiling on that split, and a verifier-gated cascade captures
 \textbf{$-$275\%} of the gap --- on this

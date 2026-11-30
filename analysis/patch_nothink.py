@@ -1,9 +1,9 @@
-"""Patch ultra rows fixed by Qwen3.5's native "thinking off" template prefix.
+"""Patch ultra rows fixed by the native "thinking off" template prefix.
 
 Same hardware, engine and temperature as the original collection; only the
 assistant-turn prefix changes to the empty <think></think> sequence the model's
 own chat template emits when enable_thinking=false. Improved rows carry
-`regen: "qwen35-nothink"`.
+`regen: "nothink-prefix"`.
 
   python analysis/patch_nothink.py
 """
@@ -43,7 +43,7 @@ def main():
             newq = q(r, fresh)
             if newq > old:
                 e = dict(fresh)
-                e["regen"] = "qwen35-nothink"
+                e["regen"] = "nothink-prefix"
                 r["tiers"]["ultra"] = e
                 changed.append((r["id"], old, newq))
         pathlib.Path(path).write_text("\n".join(json.dumps(x) for x in rows), encoding="utf-8")
