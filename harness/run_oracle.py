@@ -46,12 +46,12 @@ def check_health():
             print(f"[harness] {tier} {base} not healthy: {e}")
     return ok
 
-def run_one(base, prompt, n_predict, timeout, stop=None):
+def run_one(base, prompt, n_predict, timeout, stop=None, temperature=0.0):
     import requests
     t0 = time.perf_counter()
     payload = {
         "prompt": prompt, "n_predict": n_predict,
-        "temperature": 0.0, "stream": False, "cache_prompt": True,
+        "temperature": temperature, "stream": False, "cache_prompt": True,
     }
     if stop:
         payload["stop"] = list(stop)
@@ -152,6 +152,8 @@ def main():
     ap.add_argument("--out", default=str(pathlib.Path(__file__).parent / "oracle.jsonl"))
     ap.add_argument("--n-predict", type=int, default=128)
     ap.add_argument("--timeout", type=int, default=120)
+    ap.add_argument("--temperature", type=float, default=0.0,
+                    help="sampling temperature; default 0 preserves existing runs")
     ap.add_argument("--tiers", nargs="*", default=["turbo", "vector", "ultra"])
     ap.add_argument("--include-unhealthy", action="store_true", default=False,
                     help="run tiers even when /health says down (default: skip unhealthy tiers)")
@@ -184,7 +186,8 @@ def main():
                     continue
                 # ultra guard: very long prompts run ultra first per SPEC, but never crash harness
                 prompt, stop = format_prompt(row, args.framing)
-                res = run_one(TIERS[tier], prompt, args.n_predict, args.timeout, stop=stop)
+                res = run_one(TIERS[tier], prompt, args.n_predict, args.timeout,
+                              stop=stop, temperature=args.temperature)
                 rec["tiers"][tier] = res
                 if res.get("error"):
                     print(f"[harness] {row['id']} {tier} ERROR: {res['error'][:120]}")
