@@ -223,20 +223,21 @@ execution-based code scoring), the eval set was replaced with 180 distinct items
 leaked across the train/test split), and a fresh live oracle cycle was collected
 on the new prompt set (540/540 tier-runs, zero errors, 2026-11-11).
 
-Headline numbers on the held-out split: random routing 0.718, oracle 0.927;
-the verifier-gated cascade captures 82.4% of the oracle gap, the budgeted
-cost-aware learned router reaches the same quality for 4.3 s less (30.7 s vs
-35.0 s), an oracle-tier classifier captures 35.3%, and the hand-written
-heuristic is *worse than random*. The cost of evicting a tier to escalate is
-measured too (3.9 s turbo / 11.3 s vector / 11.3 s ultra), and charged to the
-cascade it costs +9.6%. Full tables in RESULTS.md; the numbers are regenerated
-from the committed data and checked in CI (`analysis/verify_results.py`).
+Headline numbers on the held-out split (primary few-shot collection, strict
+metric): random routing 0.971, oracle 0.995. **always-ultra matches the ceiling
+at 0.995** for 32.0 s; the verifier-gated cascade reaches 0.903 (−275% of the
+oracle gap) and the budgeted cost-aware router 0.897 for 18.5 s. The heuristic
+and the oracle-tier classifier are also below random. The eval set is saturated:
+per-query routing has no measurable quality headroom here — the only wins are on
+cost. The measured eviction cost (3.9 s turbo / 11.3 s vector / 11.3 s ultra)
+adds +2.8% to the cascade. Full tables in RESULTS.md; every number regenerates
+from committed data and is checked in CI (`analysis/verify_results.py`).
 
-The on-policy cascade for #2 was run live on the held-out split (2026-11-27,
-54/54 requests, zero errors): it picked the same tier as the off-policy model
-on every prompt and reached the same quality (0.890), while exposing that the
-cycle-2 latency numbers are now ~2x slower than current hardware — see
-RESULTS.md 2.4c. The harness and report are mock-tested in CI; no synthetic
+The on-policy cascade for #2 was re-run on the primary data (54/54 requests,
+zero errors): it picked the same tier as the off-policy model on every prompt and
+reached the same quality (0.903), with only 2/54 escalations. Both sides were
+re-scored with the same metric. The harness and report are mock-tested in CI;
+no synthetic
 numbers are published.
 
 ## Next steps (filed as issues)
