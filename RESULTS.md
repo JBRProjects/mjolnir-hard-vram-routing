@@ -61,7 +61,7 @@ ultra for 3 — with calibrated prompts the eval set is close to saturated.
 
 ### Held-out baselines (`analysis/baselines_fewshot.md`)
 
-10,000 bootstrap resamples, seed 20261127; random floor Q=0.952, oracle ceiling
+10,000 bootstrap resamples, seed 20261127; random floor Q=0.971, oracle ceiling
 Q=0.995. Rows marked `+ switches` charge the recorded load whenever the tier
 changes between consecutive held-out requests in committed order (first load is
 setup); always-X policies never switch.

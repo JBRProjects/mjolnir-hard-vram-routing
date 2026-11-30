@@ -263,11 +263,11 @@ after auditing every wrong answer: `numeric_tokens` now maps number words to
 digits ("Six" → 6) and `trim_continuation` cuts markdown-bold invented questions
 (`**Question:`). On the framed data all four metric variants are identical —
 neither the lenient fallbacks nor `repair_code` change a single tier-run.
-Twenty-one distinct trials were regenerated across two rounds; sixteen improved
-and were patched into the oracle (nine in the first round with `fewshot2`, seven
-in the second with native ChatML markers and a 2048-token budget). Each patched
-entry carries its regeneration label. The prompt and budget, not the scorer,
-remain the sensitive part of the pipeline.
+Twenty-three distinct trials were regenerated across three rounds; eighteen
+improved and were patched into the oracle (nine with `fewshot2`, seven with
+native ChatML markers and a 2048-token budget, and two with Qwen3.5's own
+``thinking off'' prefix). Each patched entry carries its regeneration label.
+The prompt and budget, not the scorer, remain the sensitive part of the pipeline.
 
 ## 5. Routing results as an instantiation
 
@@ -275,17 +275,17 @@ remain the sensitive part of the pipeline.
 
 | policy | avg cost (ms) | quality | capture |
 |---|---|---|---|
-| random | 37,814.5 | 0.952 | 0.0% (floor) |
-| heuristic | 40,886.1 | 0.952 | 0.0% |
-| cascade (confidence gate) | 26,981.9 | 0.934 | −39.1% |
+| random | 37,632.6 | 0.971 | 0.0% (floor) |
+| heuristic | 40,886.1 | 0.934 | −150.0% |
+| cascade (confidence gate) | 26,981.9 | 0.934 | −150.0% |
 | cascade (verified gate) | 29,390.9 | 0.903 | −275.0% |
 | cascade (verified + tier switch) | 30,226.8 | 0.903 | −275.0% |
-| learned (oracle-tier classifier) | 16,890.1 | 0.897 | −128.6% |
-| learned (cost-aware, budgeted) | 30,156.2 | 0.897 | −128.6% |
+| learned (oracle-tier classifier) | 16,890.1 | 0.897 | −300.0% |
+| learned (cost-aware, budgeted) | 17,898.0 | 0.897 | −300.0% |
 | oracle | 18,575.2 | 0.995 | 100% (ceiling) |
 
 The cheap tier is now accurate enough that *random* tier selection scores
-0.952, against a ceiling of 0.995. The remaining gap is 0.043 quality points,
+0.971, against a ceiling of 0.995. The remaining gap is 0.024 quality points,
 so routers that add latency without adding quality score below the floor. The
 oracle picks turbo on 167/180 prompts; the task-type and cost-aware features
 have almost nothing left to discriminate. This is the opposite of the
@@ -295,7 +295,7 @@ measurement setup decided the routing conclusion twice.
 ### 5.2 Missing baselines, uncertainty and switch accounting
 
 `analysis/review_baselines.py` recomputes from the primary scores; 10,000
-bootstrap resamples, seed 20261127. Floor Q=0.952, ceiling Q=0.995. Rows marked
+bootstrap resamples, seed 20261127. Floor Q=0.971, ceiling Q=0.995. Rows marked
 `+ switches` charge the recorded load cost whenever the chosen tier changes
 between consecutive held-out requests in committed order, with the first load
 treated as setup. Always-X policies never switch.
@@ -361,7 +361,7 @@ final tiers turbo 46/54 and ultra 8/54 — is archived in `RESULTS.md`.
   frontier are hardware-specific, and even one machine changed materially
   across weeks.
 - **Small, now saturated evaluation.** 180 distinct prompts, 54 held out; 2–4
-  unit tests per code item; wide bootstrap CIs; the framed floor (0.952) is
+  unit tests per code item; wide bootstrap CIs; the framed floor (0.971) is
   close to the ceiling (0.995); split not group-aware (62 train–test pairs
   >0.8 similarity). Routing conclusions from this gap are fragile.
 - **Framing sensitivity.** The measured quality depends strongly on the prompt
@@ -387,7 +387,7 @@ final tiers turbo 46/54 and ultra 8/54 — is archived in `RESULTS.md`.
 
 ## 7. Future work
 
-1. **Eval set v3 (issue #3):** the framed floor is 0.952 against a 0.995
+1. **Eval set v3 (issue #3):** the framed floor is 0.971 against a 0.995
    ceiling, so the current set cannot discriminate routers; use more distinct
    items, harder slices, 8–12 unit tests per code task including edge cases,
    multi-step reasoning, and a long-context slice.
@@ -410,12 +410,12 @@ final tiers turbo 46/54 and ultra 8/54 — is archived in `RESULTS.md`.
 
 The strongest contribution of this work is not a router but a sequence of
 measurements: the metric, the eval split, the prompt format and the token budget
-each decided what an experiment appeared to show. After repairing all three plus
-two metric bugs, the held-out gap is 0.043 quality points (0.952 floor, 0.995
-ceiling), always-vector is the best single tier on that split, ultra is the
-best over all 180 prompts once it can finish reasoning, and a verifier-gated
-cascade captures **−275%** of the gap — on this saturated eval set there is
-essentially no routing headroom left to claim.
+each decided what an experiment appeared to show. After repairing the metric,
+split, prompt format, two metric bugs and Qwen3.5's reasoning switch, the
+held-out gap is 0.024 quality points (0.971 floor, 0.995 ceiling), always-ultra
+matches the ceiling on that split, and a verifier-gated cascade captures
+**−275%** of the gap — on this saturated eval set there is essentially no
+routing headroom left to claim.
 An on-policy run with real tier switches confirms the cost accounting under
 greedy decoding and exposes how much of the apparent speedup was machine drift.
 Judge-based validation failed twice. We therefore argue for framing audits and

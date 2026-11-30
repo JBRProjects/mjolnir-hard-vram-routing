@@ -274,11 +274,12 @@ worked example in the eval set. On the framed data \texttt{repair\_code}
 changes \textbf{zero} runs and strict matching changes 0/540. We also
 audited every wrong answer and fixed two metric bugs: \texttt{numeric\_tokens}
 maps number words to digits ("Six" $\to$ 6) and \texttt{trim\_continuation}
-cuts markdown-bold invented questions. Twenty-one distinct trials were
-regenerated across two rounds; sixteen improved and were patched (nine with
+cuts markdown-bold invented questions. Twenty-three distinct trials were
+regenerated across three rounds; eighteen improved and were patched (nine with
 the stricter \texttt{fewshot2} frame, seven with native ChatML markers and a
-2048-token budget). Each patched entry carries its regeneration label. The
-prompt and budget, not the scorer, remain the sensitive part of the pipeline.
+2048-token budget, and two with Qwen3.5's own ``thinking off'' prefix). Each
+patched entry carries its regeneration label. The prompt and budget, not the
+scorer, remain the sensitive part of the pipeline.
 
 \section{Routing results as an instantiation}
 \label{sec:results}
@@ -292,12 +293,12 @@ prompt and budget, not the scorer, remain the sensitive part of the pipeline.
 policy & cost (ms) & quality & capture \\
 \midrule
 random & 37,632.6 & 0.971 & 0.0\% (floor) \\
-heuristic & 40,886.1 & 0.971 & 0.0\% \\
-cascade (confidence gate) & 26,981.9 & 0.934 & $-39.1\%$ \\
+heuristic & 40,886.1 & 0.934 & $-150.0\%$ \\
+cascade (confidence gate) & 26,981.9 & 0.934 & $-150.0\%$ \\
 cascade (verified gate) & 29,390.9 & 0.903 & $-275.0\%$ \\
 cascade (verified + switch) & 30,226.8 & 0.903 & $-275.0\%$ \\
-learned (oracle-tier classifier) & 16,890.1 & 0.897 & $-128.6\%$ \\
-learned (cost-aware, budgeted) & 30,156.2 & 0.897 & $-128.6\%$ \\
+learned (oracle-tier classifier) & 16,890.1 & 0.897 & $-300.0\%$ \\
+learned (cost-aware, budgeted) & 17,898.0 & 0.897 & $-300.0\%$ \\
 oracle & 18,575.2 & 0.995 & 100\% (ceiling) \\
 \bottomrule
 \end{tabular}
@@ -445,11 +446,11 @@ depends on the token budget. No claim is
 
 The strongest contribution is not a router but a sequence of measurements: the
 metric, the eval set, the prompt format and the token budget each decided
-what an experiment appeared to show. After repairing all three plus two
-metric bugs, the held-out gap is 0.024 quality points (0.971 floor, 0.995
-ceiling), always-vector is the best single tier on that split, ultra is best
-over all 180 prompts once it can finish reasoning, and a verifier-gated
-cascade captures \textbf{$-$114.3\%} of the gap --- on this
+what an experiment appeared to show. After repairing the metric, split, prompt
+format, two metric bugs and Qwen3.5's reasoning switch, the held-out gap is
+0.024 quality points (0.971 floor, 0.995 ceiling), always-ultra matches the
+ceiling on that split, and a verifier-gated cascade captures
+\textbf{$-$275\%} of the gap --- on this
 saturated eval set there is essentially no routing headroom left to claim. An
 on-policy run with real tier switches confirms the cost accounting under greedy
 decoding and exposes how much of the apparent speedup was machine drift.
