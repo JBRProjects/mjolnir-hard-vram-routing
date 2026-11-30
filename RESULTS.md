@@ -41,7 +41,7 @@ oracle by `analysis/patch_regens.py`. Separately, the twelve remaining ultra
 failures were re-run with native ChatML markers and a 2048-token budget
 (`analysis/patch_chatml.py`); seven improved and were patched with
 `"regen": "chatml-2048"`. Finally, two of the still-failing rows were fixed with
-the classifier's native "thinking off" prefix (an empty
+the model's native "thinking off" prefix (an empty
 `<think></think>` after the assistant marker), via `analysis/patch_nothink.py`;
 they carry `"regen": "nothink-prefix"`. All three interventions stay on the same
 hardware, engine and temperature.
@@ -101,18 +101,6 @@ the only axis where the cheap tiers win.
 All four variants are now identical: neither the lenient fallbacks nor
 `repair_code` change a single tier-run. Both fixes were needed only because the
 bare-prompt collection made the models ramble past their answer.
-
-### ChatML on generic vs selected prompts
-
-`analysis/chatml_tables.md` compares the standard few-shot frame with ChatML +
-2048 tokens on two sets. On the **same 12 random held-out prompts** for all three
-tiers, ChatML *reduces* quality (turbo 1.000→0.917, vector 1.000→0.806, ultra
-1.000→0.583) while raising median latency from 16.4→5.5 s for turbo,
-31.5→35.3 s for vector and 30.7→119.3 s for ultra. On ultra's **own 12 known
-failures** (a selected set, only `v2_037` shared with the generic set), quality
-rises 0.201→0.646 at 33.4→137.2 s median. So the ChatML repairs helped because
-they targeted trials that were truncating, not because ChatML is a better
-general prompt; this is why each repaired row is labelled individually.
 
 ### On-policy cascade on the primary data
 
@@ -669,9 +657,9 @@ Measured over all 180 prompts.
 
 | tier | model | arch | ctx (eval) | GPU memory (MB) | avg latency (s) | median (s) | avg tok/s | bottleneck note |
 |------|-------|------|------------|--------------------|-----------------|-----------|-----------|-----------------|
-| turbo | turbo classifier, one file | dense | 2048 (native 32768) | n/m | 25.4 | 18.6 | 6.24 | matmul-bound (prelim classification); engine runs on CPU |
-| vector | vector classifier, 6 shards | sharded dense | 2048 (native 131072) | 684 (GPU) | 36.0 | 28.5 | 4.09 | dequant/memory-bandwidth-bound at eval (2% GPU util recorded; engine runs on CPU) |
-| ultra | ultra classifier, 7 shards | hybrid SSM/attention, MTP | 2048 (native 1048576) | n/m | 55.4 | 40.6 | 3.06 | high variance (26–409 s); SSM/cache behavior; prefill crash not observed (prompts short) |
+| turbo | turbo model, one file | dense | 2048 (native 32768) | n/m | 25.4 | 18.6 | 6.24 | matmul-bound (prelim classification); engine runs on CPU |
+| vector | vector model, 6 shards | sharded dense | 2048 (native 131072) | 684 (GPU) | 36.0 | 28.5 | 4.09 | dequant/memory-bandwidth-bound at eval (2% GPU util recorded; engine runs on CPU) |
+| ultra | ultra model, 7 shards | hybrid SSM/attention, MTP | 2048 (native 1048576) | n/m | 55.4 | 40.6 | 3.06 | high variance (26–409 s); SSM/cache behavior; prefill crash not observed (prompts short) |
 
 Tiers are identified only by their roles.
 

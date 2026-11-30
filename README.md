@@ -13,11 +13,11 @@ Given a fixed, small memory budget and locally-hosted models with very different
 
 | equivalent tier | model | arch | ctx |
 |------|-------|------|-----|
-| turbo | turbo classifier, one file | dense, matmul-bound | 32768 |
-| vector | vector classifier, 6 shards | sharded dense, dequant-bound | 131072 |
-| ultra | ultra classifier, 7 shards | hybrid SSM/attention with MTP | 1048576 |
+| turbo | turbo model, one file | dense, matmul-bound | 32768 |
+| vector | vector model, 6 shards | sharded dense, dequant-bound | 131072 |
+| ultra | ultra model, 7 shards | hybrid SSM/attention with MTP | 1048576 |
 
-The tiers are referred to only by their roles; no model-level comparison is claimed.
+Models are referred to only by their tier roles; the comparison is tier-level.
 
 One CPU-only local engine under a fixed system-RAM budget (~34 GB total on the testbed laptop; the NVIDIA T500 GPU is present but unused by the engine). Uniform HTTP interface: `GET /health`, `POST /completion`, `POST /v1/chat/completions` (default ports 8080/8081/8082).
 

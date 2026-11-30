@@ -7,14 +7,14 @@ Version: 2026-11-29.
 
 ## Abstract
 
-Given a fixed, small memory budget and locally-hosted classifiers with very
+Given a fixed, small memory budget and locally-hosted models with very
 different cost/quality/architecture profiles, learn a
 routing policy `r(x) -> tier` per query and measure how close it gets to the
 oracle Pareto frontier — using real hardware numbers.
 
 This paper's main finding is about the *measurement*, not the router. Across
 three live collections on a CPU-only local engine with a fixed system-RAM
-budget — three heterogeneous local classifiers with different size,
+budget — three heterogeneous local models with different size,
 architecture and latency profiles — each time we repaired the measurement, the
 publishable-looking conclusion changed. Cycle 1 used a format-sensitive metric
 and an eval set with only 20 distinct items leaked across the split; it said
@@ -34,7 +34,8 @@ turbo / vector / ultra. A fourth repair fixed two metric bugs — number words
 and eighteen distinct trials that failed from reasoning-prefix or truncated
 output were patched after regeneration, the last two using the native
 "thinking off" token prefix. Tier ranking depends on the answer format, but
-with the repairs applied ultra is clearly strongest. On the held-out 54 prompts
+with the repairs applied ultra is clearly strongest in the final patched
+dataset. On the held-out 54 prompts
 the random floor is 0.971 against an oracle ceiling of 0.995, **always-ultra
 matches the ceiling (0.995)** at 32.0 s, and the verified cascade captures
 **−275%** of the oracle gap. This eval set is effectively saturated and
@@ -54,9 +55,9 @@ whose headline effect is smaller than the measurement lessons.
 Most efficient-inference work assumes a serving cluster with reversible cost,
 though not all of it — Hybrid LLM, for example, explicitly considers an
 edge-versus-cloud split. Our deployment is the stricter case: the memory budget
-`B` is fixed and small, the classifiers are already on disk, and only a subset can be
+`B` is fixed and small, the models are already on disk, and only a subset can be
 resident. The question is therefore *orchestration*: which heterogeneous local
-classifier should answer this query when paying for a bigger one also means
+model should answer this query when paying for a bigger one also means
 evicting the current one?
 
 We built MJØLNIR, a per-query router over three tiers behind one HTTP interface,
@@ -82,7 +83,7 @@ cheap-to-expensive chains over API models, reporting up to 98% cost reduction at
 matched quality. Mixture-of-Thoughts cascades (Yue et al., 2023) escalate using
 consistency across reasoning representations; AutoMix (Madaan et al., 2023) uses
 self-verification and a POMDP escalation policy. Our cascade is similar in shape
-but different in what it pays: local classifiers, one resident at a time, with a
+but different in what it pays: local models, one resident at a time, with a
 measured eviction+load cost (3.9 s / 11.3 s / 11.3 s), and a task-specific
 executable verifier for code rather than a learned quality estimator.
 
@@ -97,7 +98,7 @@ tier profile.
 
 **Mixture-of-experts and limited-memory serving.** Sparse MoE (Shazeer et al.,
 2017) and Switch Transformers (Fedus et al., 2022) route computation *inside* a
-classifier with identical experts; we route *whole classifiers* per query under a fixed
+model with identical experts; we route *whole models* per query under a fixed
 memory ceiling. LLM in a flash (Alizadeh et al., 2023/2024) streams weights under
 limited memory; we keep whole tiers on disk and make residency a routing choice.
 
@@ -120,17 +121,17 @@ RAM, not VRAM.
 
 | tier | class | architecture | native ctx | avg latency (s) | median (s) | avg tok/s |
 |---|---|---|---|---|---|---|
-| turbo | turbo classifier, one file | dense, matmul-bound | 32,768 | 16.7 | 16.3 | 1.54 |
-| vector | vector classifier, 6 shards | sharded dense, dequant/IO-bound | 131,072 | 37.1 | 34.2 | 1.00 |
-| ultra | ultra classifier, 7 shards | hybrid SSM/attention, MTP | 1,048,576 | 31.6 | 32.4 | 1.13 |
+| turbo | turbo model, one file | dense, matmul-bound | 32,768 | 16.7 | 16.3 | 1.54 |
+| vector | vector model, 6 shards | sharded dense, dequant/IO-bound | 131,072 | 37.1 | 34.2 | 1.00 |
+| ultra | ultra model, 7 shards | hybrid SSM/attention, MTP | 1,048,576 | 31.6 | 32.4 | 1.13 |
 
 `avg tok/s` is the engine's `predicted_per_second`, i.e. tokens divided by
 *total request time including prefill*. With ~100 prefill tokens and 4–30-token
 answers it is dominated by prefill (≈7 tok/s on this CPU-only, 4-thread engine),
 not decode (~4 tok/s for ultra on long outputs). Use latency for cost claims.
 
-The classifiers are referred to only by their tier roles; no model-level
-comparison is claimed.
+Models are referred to only by their tier roles; the study compares tiers,
+not model families.
 
 Vector's mean includes one 586.7 s server stall on a 50-character output; the
 median is the usable cost figure. Tokens/s are lower than in cycle 2 because
@@ -174,7 +175,7 @@ Oracle-gap capture is `(Q_policy − Q_random)/(Q_oracle − Q_random)`.
 Metric v1 required a literal `Answer:` line and scored code by identifier overlap
 with the reference. Metric v2:
 
-1. trim the classifier's own conversation continuation (`Human: ...`) — tiers
+1. trim the model's own conversation continuation (`Human: ...`) — tiers
    are completion-style and keep talking after answering;
 2. extract a final answer from any surface form and compare it to gold
    semantically (case, punctuation, articles, units, thousands separators,
@@ -260,11 +261,17 @@ after auditing every wrong answer: `numeric_tokens` now maps number words to
 digits ("Six" → 6) and `trim_continuation` cuts markdown-bold invented questions
 (`**Question:`). On the framed data all four metric variants are identical —
 neither the lenient fallbacks nor `repair_code` change a single tier-run.
-Twenty-three distinct trials were regenerated across three rounds; eighteen
-improved and were patched into the oracle (nine with `fewshot2`, seven with
-native ChatML markers and a 2048-token budget, and two with the native
-``thinking off'' prefix). Each patched entry carries its regeneration label.
-The prompt and budget, not the scorer, remain the sensitive part of the pipeline.
+**Definition of "patched".** Twenty-three distinct tier-runs were
+regenerated across three rounds; eighteen improved and were written back into
+the oracle, each with a `regen` label recording its protocol: nine `fewshot2`
+(stricter short-answer instruction, 256-token cap), seven `chatml-2048` (native
+chat markers, 2048-token cap), and two `nothink-prefix` (native thinking-off
+token prefix, 1024-token cap). Seventeen of the eighteen are ultra runs and one
+is a turbo run; no vector run was patched. **These rows were selected because
+they failed, and they were generated under different protocols** — "patched"
+does not mean one uniform protocol, and it does not mean the original frame with
+only thinking disabled. Without these repairs ultra scores 0.902 and vector
+0.975, so the reported 0.991 is a property of the final patched dataset.
 
 ## 5. Routing results as an instantiation
 
