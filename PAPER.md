@@ -358,6 +358,25 @@ reflect the cascade's gate
 on two specific prompts. The legacy run — 8 vector attempts, 0 acceptances,
 final tiers turbo 46/54 and ultra 8/54 — is archived in `RESULTS.md`.
 
+### 5.4 Replication on a second hardware/model stack (T4)
+
+To check that saturation is not an artefact of the local engine or the specific
+weights, the same 180 prompts were re-collected on a Colab Tesla T4 with stock
+llama.cpp, public instruct/reasoning weights (Qwen2.5-3B-Instruct /
+DeepSeek-R1-Qwen3-8B / Qwythos-9B), native chat framing with thinking enabled,
+temperature 0.6, fixed seed and no per-row repairs (`colab/t4_full_run.ipynb`,
+RESULTS 2.8). This dataset is not cost-comparable to the local collections; it
+tests the quality claim under a different protocol. Re-scored with the same
+metric, the tiers reach 0.927–0.974 overall; on the held-out split random
+routing scores 0.964, always-turbo 0.981 at 0.7 s (the 3B instruct model is
+15–25× faster than the reasoning tiers on this GPU), and the oracle 1.000 at
+1.4 s — turbo fails exactly 1 of 54 held-out rows, so the routing headroom over
+the trivial always-cheapest policy is 0.019 quality points. Saturation therefore
+reproduces across three collections (different models, engines, framings and
+sampling), which is the robustness evidence for the paper's negative result:
+on this task set there is no measurable per-query routing gain to capture, and
+a harder eval set is a prerequisite for any future routing claim.
+
 ## 6. Limitations
 
 - **One hardware class.** A CPU-only local engine on one laptop, with a fixed
