@@ -647,6 +647,54 @@ warm-page-cache, not cold-start; and the 180-item set has no group-aware
 split (62 train-test prompt pairs exceed 0.8 string similarity, mostly shared
 instruction templates).
 
+#### 2.8 T4 replication — a third dataset, same saturation (2026-11-30)
+
+`colab/t4_full_run.ipynb` was run on a Colab Tesla T4 with stock llama.cpp
+(commit in `harness/t4_run_config.json`), public HuggingFace Q4_K_M weights
+(Qwen2.5-3B-Instruct / DeepSeek-R1-Qwen3-8B distill / Qwythos-9B), native chat
+framing with thinking enabled, temperature 0.6, seed 20261130, `n_predict`
+2048, `-c 4096`, one tier resident at a time, **no per-row repairs**. 180x3
+tier-runs, zero errors. This is a different model set, engine, framing and
+sampling regime from both jayvis collections; it is **not comparable** to them
+as a cost measurement, and is reported as a replication of the quality result.
+
+The scores committed from the notebook (`scoring/scores_t4_notebook.jsonl`)
+under-credit the two reasoning models on factual QA (vector 0.467, ultra
+0.500): most of those "failures" answered correctly in the first sentence and
+then continued, and the notebook-time scorer did not credit that (the same
+verbosity artefact as §2.1, in miniature). Re-scoring the committed raw
+completions with the current scorer (`scoring/scores_t4.jsonl`) gives:
+
+| tier | factual_qa | reasoning | code_gen | overall | avg latency (s) |
+|---|---|---|---|---|---|
+| turbo (Qwen2.5-3B-Instruct) | 1.000 | 0.900 | 0.967 | 0.956 | 0.7 |
+| vector (DeepSeek-R1-Qwen3-8B) | 1.000 | 0.967 | 0.956 | 0.974 | 13.5 |
+| ultra (Qwythos-9B) | 0.917 | 0.983 | 0.901 | 0.927 | 10.7 |
+
+Held-out test split (54 prompts, re-scored):
+
+| policy | quality | avg cost (s) |
+|---|---|---|
+| random (floor, mean of tiers) | 0.964 | 10.5 |
+| always-turbo | 0.981 | 0.7 |
+| always-vector | 0.977 | 17.6 |
+| always-ultra | 0.934 | 13.1 |
+| oracle | 1.000 | 1.4 |
+
+The oracle picks turbo on 172/180 prompts; turbo fails exactly **1 of 54**
+test rows (the oracle rescues it with ultra, for 1.4 s average). With proper
+chat framing the instruct/reasoning models saturate the v2 set just as the
+few-shot local collection did — but the cost ordering inverts: the cheapest
+tier is now also the best-value one by a wide margin (0.7 s vs 10.7-17.6 s),
+because a 3B instruct model on a T4 answers in under a second while the
+reasoning models spend their budget thinking.
+
+Reading: saturation is not an artefact of the local engine, the bare-prompt
+framing, or the specific weights — it reproduces across three collections.
+Per-query routing quality headroom on this task set is at most ~0.02 (the
+single turbo failure), inside any reasonable confidence interval. A routing
+result needs a harder eval set (issue #3), not more routers.
+
 ## Cycle 1 — tier characterization and first oracle
 
 ### Tier characterization (measured, not simulated)

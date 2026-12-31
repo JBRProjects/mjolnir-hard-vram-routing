@@ -241,9 +241,9 @@ numbers are published.
 
 ## Next steps (filed as issues)
 
-* [#2 On-policy evaluation of the verified cascade](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/2) - live run complete: 54/54 requests, path and quality match off-policy; a stronger QA/reasoning verifier would be the next refinement.
-* [#3 Eval set v3](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/3) - more distinct items, harder slices, longer prompts, a long-context slice.
-* [#4 Judge-based secondary metric](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/4) - the local tiers cannot follow judge instructions, so the secondary metric needs an external grader.
+* [#2 On-policy evaluation of the verified cascade](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/2) - **done** (live run 2026-11-27: 54/54 requests, path and quality match off-policy); a stronger QA/reasoning verifier would be the next refinement.
+* [#3 Eval set v3](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/3) - more distinct items, harder slices, longer prompts, a long-context slice. **Bottleneck**: the T4 replication (RESULTS 2.8) saturates v2 too - turbo fails 1/54 test rows - so routing headroom requires harder items, not more routers.
+* [#4 Judge-based secondary metric](https://github.com/JBRProjects/mjolnir-hard-vram-routing/issues/4) - **resolved as a negative result**: completion judge, chat-templated local judge (kappa 0.009) both fail; the external-API backend is written but untested (no key configured).
 
 ## Note
 
