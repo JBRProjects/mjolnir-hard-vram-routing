@@ -122,6 +122,7 @@ jobs:
             --snapshot analysis/results_fewshot.json \
             --cascade-onpolicy harness/cascade_onpolicy_fewshot_strict.jsonl \
             --cascade-snapshot analysis/cascade_results_fewshot_strict.json
+          python analysis/verify_t4.py
           python - <<'EOF'
           import json, pathlib
           a = json.loads(pathlib.Path('analysis/check_fewshot.json').read_text())

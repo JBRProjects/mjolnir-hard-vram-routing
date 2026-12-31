@@ -669,7 +669,7 @@ completions with the current scorer (`scoring/scores_t4.jsonl`) gives:
 |---|---|---|---|---|---|
 | turbo (Qwen2.5-3B-Instruct) | 1.000 | 0.900 | 0.967 | 0.956 | 0.7 |
 | vector (DeepSeek-R1-Qwen3-8B) | 1.000 | 0.967 | 0.956 | 0.974 | 13.5 |
-| ultra (Qwythos-9B) | 0.917 | 0.983 | 0.901 | 0.927 | 10.7 |
+| ultra (Qwythos-9B) | 0.917 | 0.983 | 0.901 | 0.934 | 10.7 |
 
 Held-out test split (54 prompts, re-scored):
 
