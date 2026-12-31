@@ -1,0 +1,32 @@
+{
+  "seed": 20261130,
+  "temperature": 0.6,
+  "n_predict": 2048,
+  "framing": "chatml",
+  "server_flags": "-c 4096 -ngl 99 --reasoning on",
+  "chunk_size": 30,
+  "tier_ports": {
+    "turbo": 8099,
+    "vector": 8081,
+    "ultra": 8082
+  },
+  "models": {
+    "turbo": [
+      "bartowski/Qwen2.5-3B-Instruct-GGUF",
+      "Qwen2.5-3B-Instruct-Q4_K_M.gguf"
+    ],
+    "vector": [
+      "bartowski/deepseek-ai_DeepSeek-R1-0528-Qwen3-8B-GGUF",
+      "deepseek-ai_DeepSeek-R1-0528-Qwen3-8B-Q4_K_M.gguf"
+    ],
+    "ultra": [
+      "empero-ai/Qwythos-9B-Claude-Mythos-5-1M-GGUF",
+      "Qwythos-9B-Claude-Mythos-5-1M-MTP-Q4_K_M.gguf"
+    ]
+  },
+  "llama_cpp_commit": "1f1e6cb26a478c772d8d1c1d456f62ecd1a3be6c",
+  "mjolnir_commit": "7e32e8c508441e9ffaa1fc2fb46deef9c36e8803",
+  "harness_patch": "turbo port 8080 -> 8099 (Colab occupies 8080)",
+  "resumed_tiers_chunks_restored": "none",
+  "gpu": "Tesla T4"
+}

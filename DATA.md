@@ -18,6 +18,26 @@ kept in the repository.
   (`Human: ...`). That noise is trimmed at scoring time, not at collection time
   (the raw text is preserved here).
 
+## T4 replication dataset (`colab/t4_full_run.ipynb`, collected 2026-11-30)
+
+A third, independent collection: stock llama.cpp (commit recorded in
+`harness/t4_run_config.json`) on a Colab Tesla T4, public HuggingFace
+Q4_K_M weights (Qwen2.5-3B-Instruct / DeepSeek-R1-Qwen3-8B / Qwythos-9B),
+native chat markers with thinking enabled, temperature 0.6, seed 20261130,
+`n_predict` 2048, `-c 4096`, one tier resident at a time, **no per-row repairs**.
+Same 180 v2 prompts. This dataset is **not comparable** to the jayvis-engine
+collections (different models, engine, framing and sampling) - it is a
+replication of the saturation result under a different protocol.
+
+| file | contents |
+|---|---|
+| `harness/oracle_t4.jsonl` | merged T4 oracle, 180 prompts x 3 tiers, zero errors |
+| `harness/t4_{turbo,vector,ultra}.jsonl` | per-tier solo passes |
+| `harness/t4_run_config.json` | seed, temperature, models, commits, GPU |
+| `harness/t4_server_{turbo,vector,ultra}.log` | raw llama-server logs |
+| `scoring/scores_t4.jsonl` | T4 oracle re-scored with the current repo scorer (metric v2) |
+| `scoring/scores_t4_notebook.jsonl` | scores as produced inside the notebook (kept for provenance; its scorer under-credited the reasoning models - see RESULTS 2.8) |
+
 ## Live oracle data (raw completions + measured latency)
 
 | file | cycle | contents |
@@ -70,6 +90,7 @@ cycle 3), `-Framing raw` for the cycle-2 file, `harness/run_oracle.py` +
 | `scoring/scores_v2_judge.jsonl` | `scoring/score.py --judge-kind completion ...` (legacy cycle-2 negative result) |
 | `scoring/scores_v2_judge_chat.jsonl` | `--judge-kind chat --judge-mode all` (local tier, chat template applied; 60 calls, 29 parsable) |
 | `scoring/scores_v2_judge_api.jsonl` | `--judge-kind api` (external grader; only if an API key is configured) |
+| `scoring/scores_t4.jsonl` | T4 oracle re-scored locally with the current scorer (`--metric v2`); supersedes the notebook's own scores (see the T4 section above) |
 | `scoring/judge_calls.jsonl` | raw judge replies keyed by a hash of the chat messages (`--judge-cache`) |
 | `analysis/judge_report.json` | agreement/kappa and call statistics (`--judge-report`) |
 
