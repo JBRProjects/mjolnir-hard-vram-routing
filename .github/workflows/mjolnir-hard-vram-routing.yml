@@ -43,6 +43,7 @@ jobs:
           analysis/report_cascade.py
           analysis/tier_table.py
           analysis/verify_results.py
+          analysis/verify_t4.py
           analysis/review_baselines.py
           analysis/metric_ablation.py
           analysis/framing_compare.py
