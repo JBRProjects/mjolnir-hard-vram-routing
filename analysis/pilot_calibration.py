@@ -73,7 +73,44 @@ def main():
             A(f"- {t}: {statistics.mean(vals):.1f} / {statistics.median(vals):.1f}")
             snap.setdefault("latency_s", {})[t] = {"mean": round(statistics.mean(vals), 3),
                                                     "median": round(statistics.median(vals), 3)}
+    # paired bootstrap over rows: policy qualities and oracle - always-turbo
+    import random as _random
+    rng = _random.Random(20261231)
+    names = [f"always-{t}" for t in TIER_ORDER] + ["random(floor)", "oracle"]
+    def pol(r, name):
+        if name == "oracle":
+            return q(r, r["oracle"])
+        if name == "random(floor)":
+            return statistics.mean([q(r, t) for t in TIER_ORDER])
+        return q(r, name.split("-", 1)[1])
+    boot = {n: [] for n in names}
+    diffs = []
+    idx = list(range(len(rows)))
+    for _ in range(10000):
+        samp = [rows[rng.choice(idx)] for _ in idx]
+        for n in names:
+            boot[n].append(statistics.mean([pol(r, n) for r in samp]))
+        diffs.append(statistics.mean([pol(r, "oracle") for r in samp])
+                     - statistics.mean([pol(r, "always-turbo") for r in samp]))
+    def ci(v):
+        s = sorted(v)
+        return s[int(0.025 * len(s))], s[int(0.975 * len(s))]
+    A("\nBootstrap (10,000 paired resamples over rows; quality means with 95% CI):\n")
+    A("| policy | quality | 95% CI |")
+    A("|---|---|---|")
+    snap["bootstrap"] = {}
+    for n in names:
+        lo, hi = ci(boot[n])
+        A(f"| {n} | {statistics.mean([pol(r, n) for r in rows]):.3f} | [{lo:.3f}, {hi:.3f}] |")
+        snap["bootstrap"][n] = {"quality": round(statistics.mean([pol(r, n) for r in rows]), 4),
+                                "ci": [round(lo, 4), round(hi, 4)]}
+    lo, hi = ci(diffs)
+    A(f"\noracle - always-turbo: {statistics.mean(diffs):+.3f} (95% CI [{lo:+.3f}, {hi:+.3f}])\n")
+    snap["bootstrap"]["oracle_minus_always_turbo"] = {
+        "diff": round(statistics.mean(diffs), 4), "ci": [round(lo, 4), round(hi, 4)]}
+
     A(f"\nVerdict: {'all slices discriminate - proceed to full v3 collection' if overall_ok else 'at least one slice is saturated - harden it before collecting the full set'}.\n")
+    snap["verdict_all_discriminating"] = overall_ok
     text = "\n".join(out)
     pathlib.Path(args.out).write_text(text, encoding="utf-8")
     print(text)

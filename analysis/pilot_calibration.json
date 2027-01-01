@@ -1,4 +1,48 @@
 {
+ "bootstrap": {
+  "always-turbo": {
+   "ci": [
+    0.6222,
+    0.8635
+   ],
+   "quality": 0.7492
+  },
+  "always-ultra": {
+   "ci": [
+    0.6345,
+    0.8741
+   ],
+   "quality": 0.7589
+  },
+  "always-vector": {
+   "ci": [
+    0.7107,
+    0.927
+   ],
+   "quality": 0.8218
+  },
+  "oracle": {
+   "ci": [
+    0.9333,
+    1.0
+   ],
+   "quality": 0.9778
+  },
+  "oracle_minus_always_turbo": {
+   "ci": [
+    0.1175,
+    0.3524
+   ],
+   "diff": 0.2284
+  },
+  "random(floor)": {
+   "ci": [
+    0.6949,
+    0.854
+   ],
+   "quality": 0.7766
+  }
+ },
  "latency_s": {
   "turbo": {
    "mean": 15.327,
@@ -48,5 +92,6 @@
     "vector": 1.0
    }
   }
- }
+ },
+ "verdict_all_discriminating": false
 }

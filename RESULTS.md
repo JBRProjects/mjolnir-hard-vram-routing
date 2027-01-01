@@ -719,7 +719,11 @@ headroom is +0.286 (code), +0.200 (factual) and +0.200 (reasoning); the oracle
 distribution is turbo 31 / vector 9 / ultra 5, versus 92.8% turbo on the
 saturated v2 set. In other words the tiers are *complementary* per item rather
 than one tier dominating — exactly the structure a router can exploit, and
-absent from v2.
+absent from v2. A paired bootstrap over the 45 rows (10,000 resamples,
+`analysis/pilot_calibration.py`) puts oracle − always-turbo at **+0.228, 95% CI
+[+0.117, +0.352]** — the interval excludes zero despite the small pilot, so the
+headroom is unlikely to be sampling noise, though per-slice intervals remain
+wide.
 
 Verdict: proceed to the full v3 set (180-240 items, group-aware split), keeping
 the pilot's item families that discriminate, revising the all-fail binary item,

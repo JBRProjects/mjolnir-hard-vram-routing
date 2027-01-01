@@ -377,6 +377,27 @@ sampling), which is the robustness evidence for the paper's negative result:
 on this task set there is no measurable per-query routing gain to capture, and
 a harder eval set is a prerequisite for any future routing claim.
 
+### 5.5 Preliminary harder-set pilot: headroom returns
+
+To test whether that conclusion is a property of the task set rather than of
+routing itself, we built a 45-item calibration pilot (issue #3; RESULTS 2.9):
+harder factual items, two-plus-step reasoning, and code tasks with 6–8
+edge-case unit tests, collected live at the primary few-shot operating point
+(135/135 runs, zero errors). The cheap tier drops to 0.71–0.80 per slice (from
+0.93–0.95 on v2), no single expensive tier dominates (vector is perfect on
+reasoning at 1.000 but weakest on factual at 0.667; ultra leads code/factual
+quality only marginally), and only 1 of 45 items defeats all tiers. The tiers
+are *complementary per item*: the oracle distribution is turbo 31 / vector 9 /
+ultra 5, against 92.8% turbo on v2. Paired bootstrap (10,000 resamples) puts
+oracle − always-turbo at **+0.228 quality, 95% CI [+0.117, +0.352]** — the
+interval excludes zero despite the small pilot, with per-slice headroom of
++0.286 (code), +0.200 (factual) and +0.200 (reasoning). This is preliminary
+evidence only (n = 15 per slice, no train/test split, no router trained on it),
+but it shows the saturation above is a property of the v2 task set: on items
+where the cheap tier actually fails, per-query routing headroom reappears.
+The full v3 collection (180–240 items, group-aware split) is future work; the
+pilot's role here is to bound that claim, not to make it.
+
 ## 6. Limitations
 
 - **One hardware class.** A CPU-only local engine on one laptop, with a fixed
