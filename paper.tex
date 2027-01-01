@@ -458,7 +458,7 @@ depends on the token budget. No claim is
 \item \textbf{Judge reliability unresolved.} Both local judge paths failed
   (Appendix~A); the external API path is untested.
 \item \textbf{Engine and cache confounds.} Binary mtime between runs, no archived
-  hash, warm-cache switch timings, no CPU/RAM/disk/OS/power-plan record.
+  hash, warm-cache switch timings, no CPU/\allowbreak RAM/\allowbreak disk/\allowbreak OS/power-plan record.
 \item \textbf{Architecture not isolated, metric tuned post-hoc, 256-token cap;}
   see Sections~\ref{sec:method},~4.3; on the framed data the repair ablation
   changes zero runs.
@@ -535,8 +535,8 @@ no external agreement number is claimed.
 \begin{itemize}
 \item Collection: \texttt{harness/run\_cycle2.ps1}
 \item Scoring: \texttt{scoring/score.py}
-\item Reports: \texttt{analysis/\allowbreak report.py}, \texttt{report\_\allowbreak cascade.py},
-  \texttt{review\_\allowbreak baselines.py}, \texttt{metric\_\allowbreak ablation.py}
+\item Reports: \texttt{analysis/report.py}, \texttt{report\_cascade.py}
+\item More reports: \texttt{review\_baselines.py}, \texttt{metric\_ablation.py}
 \item Verification: \texttt{analysis/verify\_results.py}
 \end{itemize}
 Unit checks and labelled mock pipelines run in CI without a GPU or API key.
