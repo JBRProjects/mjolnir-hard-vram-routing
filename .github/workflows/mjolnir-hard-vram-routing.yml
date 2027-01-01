@@ -25,6 +25,7 @@ jobs:
           python -m py_compile
           eval_prompts/build_prompts.py
           eval_prompts/build_prompts_v2.py
+          eval_prompts/build_prompts_v3_pilot.py
           eval_prompts/build_legacy_gold.py
           harness/run_oracle.py
           harness/prompt_format.py
@@ -39,6 +40,7 @@ jobs:
           router/learned.py
           router/budget_router.py
           analysis/make_plot.py
+          analysis/pilot_calibration.py
           analysis/report.py
           analysis/report_cascade.py
           analysis/tier_table.py
@@ -257,6 +259,24 @@ jobs:
               capture_output=True, text=True)
           assert python_rerun.returncode == 0, python_rerun.stderr[-800:]
           print('mock judge pipeline OK')
+          EOF
+
+      - name: Eval v3 pilot builder + mock calibration (no GPU)
+        run: |
+          python eval_prompts/build_prompts_v3_pilot.py --self-test
+          python eval_prompts/build_prompts_v3_pilot.py --out eval_prompts/prompts_v3_pilot.jsonl
+          python harness/run_oracle.py --prompts eval_prompts/prompts_v3_pilot.jsonl --out harness/oracle_v3pilot_smoke.jsonl --mock
+          python scoring/score.py --in harness/oracle_v3pilot_smoke.jsonl --out scoring/scores_v3pilot_smoke.jsonl --metric v2 --match strict
+          python analysis/pilot_calibration.py --scores scoring/scores_v3pilot_smoke.jsonl --out analysis/pilot_calibration_smoke.md --json analysis/pilot_calibration_smoke.json
+          python - <<'EOF'
+          import json, pathlib
+          rows = [json.loads(l) for l in pathlib.Path('eval_prompts/prompts_v3_pilot.jsonl').read_text().splitlines() if l.strip()]
+          assert len(rows) == 45, len(rows)
+          assert all(r.get('group') for r in rows), "pilot group missing"
+          assert all(len(r.get('tests', [])) >= 6 for r in rows if r['task'] == 'code_gen'), "pilot code tests < 6"
+          snap = json.loads(pathlib.Path('analysis/pilot_calibration_smoke.json').read_text())
+          assert snap['prompts'] == 45 and set(snap['tasks']) == {'factual_qa', 'reasoning', 'code_gen'}, snap
+          print('v3 pilot builder + calibration smoke OK')
           EOF
 
   latex:
