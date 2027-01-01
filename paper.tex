@@ -4,6 +4,7 @@
 \usepackage{array}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\emergencystretch=1.5em % tolerate loose lines instead of overfull boxes
 
 \title{The Metric Decides: Measurement Lessons from Cost-Aware Routing\\
        Across Heterogeneous Local Classifier Tiers under a Hard RAM Budget}
@@ -534,8 +535,8 @@ no external agreement number is claimed.
 \begin{itemize}
 \item Collection: \texttt{harness/run\_cycle2.ps1}
 \item Scoring: \texttt{scoring/score.py}
-\item Reports: \texttt{analysis/report.py}, \texttt{report\_cascade.py},
-  \texttt{review\_baselines.py}, \texttt{metric\_ablation.py}
+\item Reports: \texttt{analysis/\allowbreak report.py}, \texttt{report\_\allowbreak cascade.py},
+  \texttt{review\_\allowbreak baselines.py}, \texttt{metric\_\allowbreak ablation.py}
 \item Verification: \texttt{analysis/verify\_results.py}
 \end{itemize}
 Unit checks and labelled mock pipelines run in CI without a GPU or API key.
