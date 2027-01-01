@@ -695,6 +695,38 @@ Per-query routing quality headroom on this task set is at most ~0.02 (the
 single turbo failure), inside any reasonable confidence interval. A routing
 result needs a harder eval set (issue #3), not more routers.
 
+#### 2.9 Eval v3 pilot calibration (issue #3, live run 2026-12-31)
+
+45 items (15/task) at the primary few-shot operating point, one tier resident
+at a time, zero errors in 135 tier-runs. Scored with metric v2 strict
+(`scoring/scores_v3pilot.jsonl`, `analysis/pilot_calibration.md`):
+
+| task | turbo | vector | ultra | random floor | oracle | gap best-cheapest |
+|---|---|---|---|---|---|---|
+| code_gen | 0.714 | 0.799 | 0.810 | 0.774 | 1.000 | +0.096 |
+| factual_qa | 0.733 | 0.667 | 0.800 | 0.733 | 0.933 | +0.067 |
+| reasoning | 0.800 | 1.000 | 0.667 | 0.822 | 1.000 | +0.200 |
+
+Latency (mean/median seconds): turbo 15.3/16.3, vector 48.1/36.9, ultra 34.2/37.2.
+
+By the pilot's stated criteria (cheapest <= 0.85, best >= 0.90, gap >= 0.05)
+only reasoning passes outright — no single expensive tier reaches 0.90 on code
+(0.810) or factual (0.800). But the per-item audit is the more relevant test
+for routing: only **1 of 45 items defeats all three tiers** (the binary-addition
+factual item, to be revised or dropped), and every slice has 3 items where
+turbo fails and the oracle rescues it with a different tier. Oracle-vs-cheapest
+headroom is +0.286 (code), +0.200 (factual) and +0.200 (reasoning); the oracle
+distribution is turbo 31 / vector 9 / ultra 5, versus 92.8% turbo on the
+saturated v2 set. In other words the tiers are *complementary* per item rather
+than one tier dominating — exactly the structure a router can exploit, and
+absent from v2.
+
+Verdict: proceed to the full v3 set (180-240 items, group-aware split), keeping
+the pilot's item families that discriminate, revising the all-fail binary item,
+and hardening code/factual only where the audit shows ambiguity rather than
+difficulty. The full collection must re-check this calibration: pilot n=15 per
+slice is small, and these gaps carry wide intervals.
+
 ## Cycle 1 — tier characterization and first oracle
 
 ### Tier characterization (measured, not simulated)

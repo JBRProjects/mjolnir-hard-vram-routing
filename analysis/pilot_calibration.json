@@ -1,0 +1,52 @@
+{
+ "latency_s": {
+  "turbo": {
+   "mean": 15.327,
+   "median": 16.267
+  },
+  "ultra": {
+   "mean": 34.15,
+   "median": 37.23
+  },
+  "vector": {
+   "mean": 48.099,
+   "median": 36.886
+  }
+ },
+ "prompts": 45,
+ "tasks": {
+  "code_gen": {
+   "discriminating": false,
+   "floor": 0.7743,
+   "gap_best_cheapest": 0.0956,
+   "oracle": 1.0,
+   "per_tier": {
+    "turbo": 0.7143,
+    "ultra": 0.8099,
+    "vector": 0.7988
+   }
+  },
+  "factual_qa": {
+   "discriminating": false,
+   "floor": 0.7333,
+   "gap_best_cheapest": 0.0667,
+   "oracle": 0.9333,
+   "per_tier": {
+    "turbo": 0.7333,
+    "ultra": 0.8,
+    "vector": 0.6667
+   }
+  },
+  "reasoning": {
+   "discriminating": true,
+   "floor": 0.8222,
+   "gap_best_cheapest": 0.2,
+   "oracle": 1.0,
+   "per_tier": {
+    "turbo": 0.8,
+    "ultra": 0.6667,
+    "vector": 1.0
+   }
+  }
+ }
+}

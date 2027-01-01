@@ -38,6 +38,19 @@ replication of the saturation result under a different protocol.
 | `scoring/scores_t4.jsonl` | T4 oracle re-scored with the current repo scorer (metric v2) |
 | `scoring/scores_t4_notebook.jsonl` | scores as produced inside the notebook (kept for provenance; its scorer under-credited the reasoning models - see RESULTS 2.8) |
 
+## Eval v3 pilot (`harness/run_pilot_v3.ps1`, collected 2026-12-31)
+
+45 calibration items (`eval_prompts/prompts_v3_pilot.jsonl`) at the primary
+few-shot operating point (`-c 2048`, temperature 0, `n_predict` 128, jayvis
+engine, one tier resident at a time): 135/135 tier-runs successful.
+
+| file | contents |
+|---|---|
+| `harness/oracle_v3pilot.jsonl` | merged pilot oracle (45 x 3 tiers) |
+| `harness/oracle_v3pilot_{turbo,vector,ultra}.jsonl` | per-tier solo passes |
+| `scoring/scores_v3pilot.jsonl` | pilot scores, metric v2 strict (`--match strict`) |
+| `analysis/pilot_calibration.md` / `.json` | per-slice discrimination verdicts (`analysis/pilot_calibration.py`) |
+
 ## Live oracle data (raw completions + measured latency)
 
 | file | cycle | contents |

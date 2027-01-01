@@ -9,28 +9,228 @@
 [jve] -> 200 (15 body bytes) {"status":"ok"}
 [jve] GET /health (0 body bytes)
 [jve] -> 200 (15 body bytes) {"status":"ok"}
-[jve] POST /completion (347 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nWrite a Python function running_max(nums) that returns the list of running maximum values. Output code only.\n<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 512, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "\nProblem:", "\nQuestion:"]}
-[jve] prefill start n=34 (cache empty/invalid, prefix 0)
-[jve] prefill done n=34 in 6318ms
-[jve] -> 200 (406 body bytes) {"content":"```python\ndef running_max(nums):\n    if not nums:\n        return 
-[jve] POST /completion (423 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nHow many times does the digit 7 appear when counting from 1 to 100? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 512, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "\nProblem:", "\nQuestion:"]}
-[jve] prefill start n=59 (cache valid, prefix 3)
-[jve] prefill done n=59 in 11254ms
-[jve] -> 200 (447 body bytes) {"content":"The digit 7 appears in the units place for numbers 7, 17, 27, 37, 47
-[jve] POST /completion (448 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nIn how many ways can 3 boys and 2 girls stand in a row if the two girls must stand together? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\n<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 512, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "\nProblem:", "\nQuestion:"]}
-[jve] prefill start n=63 (cache valid, prefix 3)
-[jve] prefill done n=63 in 12837ms
-[jve] -> 200 (427 body bytes) {"content":"Treat the two girls as a single unit, giving us effectively 4 entiti
-[jve] POST /completion (359 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nWrite a Python function is_palindrome(s) that returns True if s reads the same forwards and backwards. Output code only.\n<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 512, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "\nProblem:", "\nQuestion:"]}
-[jve] prefill start n=38 (cache valid, prefix 3)
-[jve] prefill done n=38 in 8663ms
-[jve] -> 200 (597 body bytes) {"content":"```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Retur
-[jve] POST /completion (367 body bytes)
-[jve] body {"prompt": "<|im_start|>user\nWrite a Python function is_weekend(day) that returns True if day is 'saturday' or 'sunday' (case-insensitive). Output code only.\n<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 512, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|im_end|>", "<|endoftext|>", "\nProblem:", "\nQuestion:"]}
-[jve] prefill start n=46 (cache valid, prefix 8)
-[jve] prefill done n=46 in 10911ms
-[jve] -> 200 (351 body bytes) {"content":"```python\ndef is_weekend(day: str) -> bool:\n    \"\"\"\n    Return
+[jve] POST /completion (524 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is 37 * 48?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:", "\nAssistant:", "\nQ:", "\nQu
+[jve] prefill start n=69 (cache empty/invalid, prefix 0)
+[jve] prefill done n=69 in 9981ms
+[jve] -> 200 (153 body bytes) {"content":" 1776\n","tokens_predicted":8,"tokens_evaluated":8,"truncated":false
+[jve] POST /completion (1189 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=220 (cache valid, prefix 0)
+[jve] prefill done n=220 in 36303ms
+[jve] -> 200 (436 body bytes) {"content":"def first_unique_word(text):\n    words = text.split()\n    if not w
+[jve] POST /completion (728 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A rectangle's length is 3 more than twice its width, and its perimeter is 54. What is its width? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value
+[jve] prefill start n=137 (cache valid, prefix 0)
+[jve] prefill done n=137 in 21936ms
+[jve] -> 200 (559 body bytes) {"content":"\nAnswer:\n\n<think>\n1.  **Identify the variables and given informa
+[jve] POST /completion (1045 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=186 (cache valid, prefix 0)
+[jve] prefill done n=186 in 28076ms
+[jve] -> 200 (211 body bytes) {"content":"def collapse_whitespace(s):\n    return \" \".join(s.split())\n","to
+[jve] POST /completion (1094 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=207 (cache valid, prefix 152)
+[jve] prefill done n=207 in 31482ms
+[jve] -> 200 (497 body bytes) {"content":"def simplify_fraction(num, den):\n    if den == 0:\n        raise Va
+[jve] POST /completion (1056 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=196 (cache valid, prefix 152)
+[jve] prefill done n=196 in 30849ms
+[jve] -> 200 (347 body bytes) {"content":"def has_common_factor(a, b):\n    if a == 0 or b == 0:\n        retu
+[jve] POST /completion (686 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: What is the sum of the first 30 positive odd integers? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\nWork:", "n_predict": 128, "temperatur
+[jve] prefill start n=125 (cache valid, prefix 0)
+[jve] prefill done n=125 in 20971ms
+[jve] -> 200 (301 body bytes) {"content":"\nThe first 30 positive odd integers are 1, 3, 5, ..., 59.\nThe sum 
+[jve] POST /completion (1065 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=197 (cache valid, prefix 0)
+[jve] prefill done n=197 in 36679ms
+[jve] -> 200 (290 body bytes) {"content":"def rotate_right(lst, k):\n    if not lst:\n        return []\n    n
+[jve] POST /completion (558 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is the chemical formula of common table salt?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUse
+[jve] prefill start n=69 (cache valid, prefix 0)
+[jve] prefill done n=69 in 11399ms
+[jve] -> 200 (153 body bytes) {"content":" NaCl\n","tokens_predicted":5,"tokens_evaluated":5,"truncated":false
+[jve] POST /completion (1083 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=199 (cache valid, prefix 0)
+[jve] prefill done n=199 in 29768ms
+[jve] -> 200 (483 body bytes) {"content":"def run_length_encode(s):\n    if not s:\n        return []\n    res
+[jve] POST /completion (1037 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=190 (cache valid, prefix 152)
+[jve] prefill done n=190 in 28520ms
+[jve] -> 200 (394 body bytes) {"content":"def longest_run(s):\n    if not s:\n        return 0\n    max_run, c
+[jve] POST /completion (758 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: In a group, 2/3 of the people speak Spanish, and 1/4 of those also speak French. What fraction of the whole group speaks both? Show your reasoning briefly (at most three short sentences) and end with a final li
+[jve] prefill start n=145 (cache valid, prefix 0)
+[jve] prefill done n=145 in 20878ms
+[jve] -> 200 (312 body bytes) {"content":" 2/3 of the group speaks Spanish. Of those, 1/4 also speak French. S
+[jve] POST /completion (1105 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=201 (cache valid, prefix 0)
+[jve] prefill done n=201 in 29244ms
+[jve] -> 200 (331 body bytes) {"content":"def strip_chars(s, chars):\n    if not chars:\n        return s\n   
+[jve] POST /completion (1052 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=196 (cache valid, prefix 152)
+[jve] prefill done n=196 in 30659ms
+[jve] -> 200 (400 body bytes) {"content":"def count_non_overlapping(s, sub):\n    if not sub:\n        return 
+[jve] POST /completion (558 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is the mean of the numbers 14, 27, 31 and 48?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUse
+[jve] prefill start n=82 (cache valid, prefix 0)
+[jve] prefill done n=82 in 13500ms
+[jve] -> 200 (151 body bytes) {"content":" 30\n","tokens_predicted":6,"tokens_evaluated":6,"truncated":false,"
+[jve] POST /completion (799 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A bag contains 5 red, 7 blue and 8 green marbles. Two marbles are drawn without replacement. What is the probability that both are blue? Give the answer as a fraction. Show your reasoning briefly (at most three
+[jve] prefill start n=152 (cache valid, prefix 0)
+[jve] prefill done n=152 in 22940ms
+[jve] -> 200 (544 body bytes) {"content":"\n1. The total number of marbles is 5 + 7 + 8 = 20.\n2. The probabil
+[jve] POST /completion (1060 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=196 (cache valid, prefix 0)
+[jve] prefill done n=196 in 28212ms
+[jve] -> 200 (449 body bytes) {"content":"def product_except_self(nums):\n    n = len(nums)\n    left = [1] * 
+[jve] POST /completion (570 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: Which scientist formulated the three laws of planetary motion?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHum
+[jve] prefill start n=69 (cache valid, prefix 0)
+[jve] prefill done n=69 in 15337ms
+[jve] -> 200 (164 body bytes) {"content":" Johannes Kepler\n","tokens_predicted":5,"tokens_evaluated":5,"trunc
+[jve] POST /completion (583 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: Which protocol operates at the network layer as the basis of IP addressing?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_
+[jve] prefill start n=73 (cache valid, prefix 57)
+[jve] prefill done n=73 in 14251ms
+[jve] -> 200 (171 body bytes) {"content":" IP (Internet Protocol)\n","tokens_predicted":8,"tokens_evaluated":8
+[jve] POST /completion (786 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A 13 metre ladder leans against a wall with its foot 5 metres from the base of the wall. How high up the wall does the top of the ladder reach, in metres? Show your reasoning briefly (at most three short senten
+[jve] prefill start n=150 (cache valid, prefix 0)
+[jve] prefill done n=150 in 27318ms
+[jve] -> 200 (417 body bytes) {"content":" The ladder, wall, and floor form a right triangle. The ladder is th
+[jve] POST /completion (763 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: Five workers paint 12 rooms in 4 days, all working at the same rate. How many days would 8 workers need to paint the same 12 rooms? Show your reasoning briefly (at most three short sentences) and end with a fin
+[jve] prefill start n=147 (cache valid, prefix 82)
+[jve] prefill done n=147 in 21720ms
+[jve] -> 200 (462 body bytes) {"content":"\n1.\n2.\n3.\nAnswer:\n\n1. The combined work of 5 workers over 4 da
+[jve] POST /completion (790 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A tank starts empty. Water flows in at 45 litres per minute and out at 15 litres per minute. The tank holds 900 litres. How many minutes does it take to fill? Show your reasoning briefly (at most three short se
+[jve] prefill start n=154 (cache valid, prefix 82)
+[jve] prefill done n=154 in 23051ms
+[jve] -> 200 (594 body bytes) {"content":"\nAnswer:\n\n<think>\n1.  **Understand the Goal:** The user wants to
+[jve] POST /completion (1057 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=196 (cache valid, prefix 0)
+[jve] prefill done n=196 in 29722ms
+[jve] -> 200 (280 body bytes) {"content":"def is_power_of_two(n):\n    if n <= 0:\n        return False\n    w
+[jve] POST /completion (536 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is 15% of 260, plus 17?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:", "\nAssistant:", "
+[jve] prefill start n=76 (cache valid, prefix 0)
+[jve] prefill done n=76 in 11541ms
+[jve] -> 200 (153 body bytes) {"content":" 56.7\n","tokens_predicted":8,"tokens_evaluated":8,"truncated":false
+[jve] POST /completion (555 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: Which blood cells carry oxygen around the body?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:"
+[jve] prefill start n=68 (cache valid, prefix 56)
+[jve] prefill done n=68 in 10505ms
+[jve] -> 200 (164 body bytes) {"content":" Red blood cells\n","tokens_predicted":6,"tokens_evaluated":6,"trunc
+[jve] POST /completion (1077 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=199 (cache valid, prefix 0)
+[jve] prefill done n=199 in 31353ms
+[jve] -> 200 (375 body bytes) {"content":"def median_low(nums):\n    if not nums:\n        return None\n    so
+[jve] POST /completion (715 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: Three consecutive integers add up to 87. What is the largest of the three integers? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\nWork:", 
+[jve] prefill start n=130 (cache valid, prefix 0)
+[jve] prefill done n=130 in 27031ms
+[jve] -> 200 (654 body bytes) {"content":"\nAnswer:\n\n<think>\n1.  **Understand the Goal:** The user wants to
+[jve] POST /completion (1057 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=199 (cache valid, prefix 0)
+[jve] prefill done n=199 in 32298ms
+[jve] -> 200 (289 body bytes) {"content":"def count_words_with_vowel(s):\n    vowels = set(\"aeiouAEIOU\")\n  
+[jve] POST /completion (1045 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=198 (cache valid, prefix 152)
+[jve] prefill done n=198 in 32444ms
+[jve] -> 200 (319 body bytes) {"content":"def sum_proper_divisors(n):\n    if n <= 1:\n        return 0\n    t
+[jve] POST /completion (757 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: Eight machines make 24 parts in 6 hours. Working at the same per-machine rate, how many parts do 12 machines make in 4 hours? Show your reasoning briefly (at most three short sentences) and end with a final lin
+[jve] prefill start n=145 (cache valid, prefix 0)
+[jve] prefill done n=145 in 22003ms
+[jve] -> 200 (422 body bytes) {"content":"\n1.\n2.\n3.\nAnswer:\n\n1. One machine makes 24 / 8 = 3 parts in 6 
+[jve] POST /completion (571 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: In binary, what is 101101 + 111, expressed as a decimal number?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHu
+[jve] prefill start n=83 (cache valid, prefix 0)
+[jve] prefill done n=83 in 12852ms
+[jve] -> 200 (151 body bytes) {"content":" 47\n","tokens_predicted":6,"tokens_evaluated":6,"truncated":false,"
+[jve] POST /completion (540 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is the square root of 2025?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:", "\nAssistant:
+[jve] prefill start n=71 (cache valid, prefix 56)
+[jve] prefill done n=71 in 10816ms
+[jve] -> 200 (151 body bytes) {"content":" 45\n","tokens_predicted":6,"tokens_evaluated":6,"truncated":false,"
+[jve] POST /completion (745 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: Two trains are 260 km apart and travel towards each other at 70 km/h and 60 km/h. How many hours until they meet? Show your reasoning briefly (at most three short sentences) and end with a final line of the for
+[jve] prefill start n=145 (cache valid, prefix 0)
+[jve] prefill done n=145 in 22188ms
+[jve] -> 200 (241 body bytes) {"content":" The trains approach at 70 + 60 = 130 km/h. Time to meet is 260 / 13
+[jve] POST /completion (719 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A price of $200 rises by 10% and then falls by 10%. What is the final price in dollars? Show your reasoning briefly (at most three short sentences) and end with a final line of the form 'Answer: <value>'.\nWork
+[jve] prefill start n=140 (cache valid, prefix 82)
+[jve] prefill done n=140 in 21628ms
+[jve] -> 200 (295 body bytes) {"content":"\n10% of 200 is 20, so the price after the rise is 200 + 20 = 220.\n
+[jve] POST /completion (783 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A book has 320 pages. After reading 18 pages a day for 5 days, the reader covers the remaining pages evenly over 10 days. How many pages a day is that? Show your reasoning briefly (at most three short sentences
+[jve] prefill start n=154 (cache valid, prefix 83)
+[jve] prefill done n=154 in 23939ms
+[jve] -> 200 (255 body bytes) {"content":" 18 pages a day for 5 days is 90 pages. 320 - 90 = 230 pages left. 2
+[jve] POST /completion (549 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is the chemical symbol for tungsten?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:", "\nA
+[jve] prefill start n=68 (cache valid, prefix 0)
+[jve] prefill done n=68 in 10408ms
+[jve] -> 200 (150 body bytes) {"content":" W\n","tokens_predicted":4,"tokens_evaluated":4,"truncated":false,"t
+[jve] POST /completion (773 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A cyclist rides 18 km in the first hour. Her speed then increases by 20% for the next 30 minutes. How many kilometres does she ride in total? Show your reasoning briefly (at most three short sentences) and end 
+[jve] prefill start n=149 (cache valid, prefix 0)
+[jve] prefill done n=149 in 22764ms
+[jve] -> 200 (195 body bytes) {"content":"\n18 + (18 * 0.20) * 0.5 = 23.4\nAnswer: 23.4\n","tokens_predicted":
+[jve] POST /completion (754 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A clock gains 4 minutes every hour. Starting from the correct time, after how many hours will it be exactly one hour fast? Show your reasoning briefly (at most three short sentences) and end with a final line o
+[jve] prefill start n=138 (cache valid, prefix 83)
+[jve] prefill done n=138 in 21133ms
+[jve] -> 200 (263 body bytes) {"content":"\nAnswer:\n\n4 minutes per hour is 1/15 of an hour, so it takes 15 h
+[jve] POST /completion (559 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: In computing, what does the acronym DRAM stand for?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUs
+[jve] prefill start n=71 (cache valid, prefix 0)
+[jve] prefill done n=71 in 11483ms
+[jve] -> 200 (177 body bytes) {"content":" Dynamic Random-Access Memory\n","tokens_predicted":8,"tokens_evalua
+[jve] POST /completion (555 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is the largest prime number less than 100?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:"
+[jve] prefill start n=72 (cache valid, prefix 56)
+[jve] prefill done n=72 in 11006ms
+[jve] -> 200 (151 body bytes) {"content":" 97\n","tokens_predicted":6,"tokens_evaluated":6,"truncated":false,"
+[jve] POST /completion (547 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is the SI unit of electric charge?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:", "\nAss
+[jve] prefill start n=68 (cache valid, prefix 59)
+[jve] prefill done n=68 in 10845ms
+[jve] -> 200 (156 body bytes) {"content":" Coulomb\n","tokens_predicted":5,"tokens_evaluated":5,"truncated":fa
+[jve] POST /completion (1056 body bytes)
+[jve] body {"prompt": "Write the requested Python function in a single fenced code block. Do not add tests, example calls, or explanations.\n\nRequest: Write a Python function first_word(text) that returns the first whitespace-separated word, or an empty string.\nCode:\n```python\ndef first_word(text):\n    parts = text.split()\n    return parts[0] if parts else \"\"\n```\n\nRequest: Write a Python function sum_positive(nums) that returns the sum of the positive numbers in nums.\nCode:\n```python\ndef sum_
+[jve] prefill start n=191 (cache valid, prefix 0)
+[jve] prefill done n=191 in 29137ms
+[jve] -> 200 (344 body bytes) {"content":"def second_smallest_distinct(nums):\n    if len(nums) < 2:\n        
+[jve] POST /completion (549 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: How many minutes are there in 3.75 hours?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", "\nHuman:", "\nUser:", "\nA
+[jve] prefill start n=72 (cache valid, prefix 0)
+[jve] prefill done n=72 in 10915ms
+[jve] -> 200 (152 body bytes) {"content":" 225\n","tokens_predicted":7,"tokens_evaluated":7,"truncated":false,
+[jve] POST /completion (763 body bytes)
+[jve] body {"prompt": "Solve each problem. Show at most three short sentences of work, then a final line 'Answer: <value>'. Do not write options or new problems.\n\nProblem: A pen costs 2 dollars. How much do 5 pens cost?\nWork: 5 pens at 2 dollars each is 5 * 2 = 10 dollars.\nAnswer: 10\n\nProblem: A jacket priced at $240 is discounted by 25%, and then 8% tax is added to the discounted price. What is the final price in dollars? Show your reasoning briefly (at most three short sentences) and end with a fin
+[jve] prefill start n=147 (cache valid, prefix 0)
+[jve] prefill done n=147 in 22566ms
+[jve] -> 200 (301 body bytes) {"content":" 25% of $240 is $60, so the discounted price is $240 - $60 = $180. 8
+[jve] POST /completion (576 body bytes)
+[jve] body {"prompt": "Answer each question with a single short phrase. Do not write options, follow-up questions, or extra examples.\n\nQuestion: What is the capital of France?\nAnswer: Paris\n\nQuestion: What gas do plants absorb during photosynthesis?\nAnswer: Carbon dioxide\n\nQuestion: What is the derivative of x^3 with respect to x, evaluated at x = 2?\nAnswer:", "n_predict": 128, "temperature": 0.0, "stream": false, "cache_prompt": true, "stop": ["<|endoftext|>", "</s>", "<|im_end|>", "<|eot_id|>", 
+[jve] prefill start n=79 (cache valid, prefix 0)
+[jve] prefill done n=79 in 12575ms
+[jve] -> 200 (151 body bytes) {"content":" 24\n","tokens_predicted":6,"tokens_evaluated":6,"truncated":false,"
