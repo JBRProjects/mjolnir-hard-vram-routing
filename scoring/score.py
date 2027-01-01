@@ -359,6 +359,10 @@ def main():
                          "sentences, numeric-anywhere, gold-in-text); strict scores "
                          "only the extracted final answer")
     ap.add_argument("--gold", default="", help="gold lookup (see eval_prompts/build_legacy_gold.py) applied by longest-prefix match")
+    ap.add_argument("--prompts", default="",
+                    help="prompts JSONL whose reference/fn/tests override the oracle rows by id "
+                         "(use after regenerating prompts_v2.jsonl with a corrected gold, so every "
+                         "dataset is re-scored against the same corrected reference without editing raw outputs)")
     ap.add_argument("--judge-url", default="", help="tier base URL to use as judge (e.g. http://127.0.0.1:8082); empty = disabled")
     ap.add_argument("--judge-max", type=int, default=60, help="cap on judge calls (latency budget)")
     ap.add_argument("--judge-tasks", nargs="*", default=None, help="restrict judging to these task types")
@@ -385,6 +389,21 @@ def main():
     ap.add_argument("--judge-report", default="", help="write agreement/kappa and call stats to this JSON file")
     args = ap.parse_args()
     rows = [json.loads(l) for l in pathlib.Path(args.inp).read_text(encoding="utf-8").splitlines() if l.strip()]
+    if args.prompts:
+        ref_by_id = {json.loads(l)["id"]: json.loads(l)
+                     for l in pathlib.Path(args.prompts).read_text(encoding="utf-8").splitlines() if l.strip()}
+        n_ov, changed = 0, []
+        for r in rows:
+            src = ref_by_id.get(r["id"])
+            if not src:
+                continue
+            n_ov += 1
+            if src.get("reference") is not None and src.get("reference") != r.get("reference"):
+                changed.append((r["id"], r.get("reference"), src.get("reference")))
+                r["reference"] = src["reference"]
+            if src.get("fn"): r["fn"] = src["fn"]
+            if src.get("tests"): r["tests"] = src["tests"]
+        print(f"[prompts] overrode references from {args.prompts} for {n_ov}/{len(rows)} rows; changed: {changed}")
     if args.gold:
         n = apply_gold(rows, args.gold)
         print(f"[gold] attached gold to {n}/{len(rows)} rows from {args.gold}")

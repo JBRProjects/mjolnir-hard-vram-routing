@@ -41,6 +41,9 @@ def test_trim():
     check("keeps answer text", trim_continuation("Answer: 42") == "Answer: 42")
     check("cuts chat template end", trim_continuation("hi<|im_end|>tail") == "hi")
     check("lowercase q: is kept", "q: value" in trim_continuation("q: value"))
+    check("strips closed think block", trim_continuation("<think>draft 99</think>\nAnswer: 42") == "Answer: 42")
+    check("unclosed think drops the tail", trim_continuation("pre <think>still thinking") == "pre")
+    check("empty think block removed", trim_continuation("<think>\n\n</think>\n\nParis.") == "Paris.")
 
 
 def test_extract_answer():
@@ -53,6 +56,10 @@ def test_extract_answer():
     check("currency ignored", answer_match(extract_answer("Answer: $0.05"), "0.05"))
     check("fraction equals decimal", answer_match(extract_answer("Answer: 0.75"), "3/4"))
     check("fraction matches fraction", answer_match(extract_answer("Answer: 2/5"), "2/5"))
+    check("LaTeX frac matches gold fraction", answer_match(extract_answer(r"Answer: \(\frac{1}{4}\)"), "1/4"))
+    check("LaTeX frac equals decimal", answer_match(extract_answer(r"Answer: \(\frac{3}{4}\)"), "0.75"))
+    check("think trace does not shadow final answer",
+          answer_match(extract_answer("<think>maybe 99? **Answer:** 7</think>\n\n**11 players**"), "11"))
     check("thousands separator", answer_match(extract_answer("Answer: 2,598,960"), "2598960"))
     check("wrong answer rejected", not answer_match(extract_answer("Answer: 12"), "150"))
     check("normalize strips articles", normalize_answer("The Paris.") == "paris")
@@ -70,6 +77,15 @@ def test_extract_code():
     check("prose-prefixed code is found by function name", got.startswith("def is_prime(n):"))
     check("prose-prefixed code still executes", score_code_exec(repair_code(got, "is_prime"), "is_prime",
                                                                 [{"args": [7], "expected": True}]) == 1.0)
+    # regression (T4): the trace mentions `def fn` in prose before the real code
+    traced = ("<think>\nThe user wants `def factorial(n):` computed iteratively...\n</think>\n\n"
+              "def factorial(n):\n    r = 1\n    for i in range(2, n + 1):\n        r *= i\n    return r")
+    got = extract_code(traced, "factorial")
+    check("code after </think> wins over trace mention", got.startswith("def factorial(n):"))
+    check("post-think code executes", score_code_exec(repair_code(got, "factorial"), "factorial",
+                                                      [{"args": [5], "expected": 120}]) == 1.0)
+    unclosed = "<think>\nstill thinking about `def f(x):` ..."
+    check("unclosed think yields no code", extract_code(unclosed, "f") == "")
 
 
 def test_exec():

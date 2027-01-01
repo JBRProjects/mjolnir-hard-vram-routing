@@ -311,7 +311,7 @@ REASON = [
      "7"),
     ("A car travels at 60 mph for 2 hours 15 minutes. How many miles does it travel?", "135"),
     ("A cylinder has radius 3 and height 5. What is its volume, using pi = 3.14?", "141.3"),
-    ("In how many ways can 3 boys and 2 girls stand in a row if the two girls must stand together?", "12"),
+    ("In how many ways can 3 boys and 2 girls stand in a row if the two girls must stand together?", "48"),  # 4! * 2! = 48 (was wrongly keyed 12 until 2026-12-31)
     ("What is the probability that a fair coin shows heads five times in a row?", "1/32"),
     ("If x/4 + 3 = 7, what is x?", "16"),
     ("A 500 litre tank is 40% full. How many litres are needed to fill it completely?", "300"),

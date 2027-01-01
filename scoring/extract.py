@@ -46,15 +46,45 @@ _TURN_RE_CI = re.compile("|".join(_TURN_MARKERS_CI))
 _TURN_RE_CS = re.compile("|".join(_TURN_MARKERS_CS))
 
 
+_THINK_RE = re.compile(r"<think[^>]*>.*?</think\s*>", re.S | re.I)
+_THINK_OPEN_RE = re.compile(r"<think[^>]*>", re.I)
+
+
+def strip_think(text: str) -> str:
+    """Remove <think>...</think> reasoning traces.
+
+    Reasoning tiers (the T4 collection's thinking-enabled protocol, and the
+    local ultra chatml/native-thinking repairs) emit a long internal trace
+    before the actual answer. Without stripping, extractors anchor on `def`
+    mentions and answer-shaped fragments *inside* the trace and score garbage:
+    on the T4 data this zeroed three correct post-think programs (factorial,
+    merge_sorted, count_char - the trace mentions `def fn(...)` in prose
+    before the real code) and four correct post-think factual answers.
+
+    An unclosed <think> (budget exhausted mid-trace) means no final answer was
+    emitted: everything from the opening tag on is dropped, so such rows score
+    0/no-code - uniformly, for every tier and dataset.
+    """
+    if not text:
+        return ""
+    text = _THINK_RE.sub("", text)
+    m = _THINK_OPEN_RE.search(text)
+    if m:
+        text = text[: m.start()]
+    return text
+
+
 def trim_continuation(text: str) -> str:
     """Drop the model's own continuation of the conversation.
 
     The tiers are completion-style models served through /completion, so after
     answering they keep generating the next turn ("Human: ..."). That noise is
     not part of the answer and used to defeat substring/line based scoring.
+    Reasoning traces are stripped first (see strip_think).
     """
     if not text:
         return ""
+    text = strip_think(text)
     cut = len(text)
     for rx in (_TURN_RE_CI, _TURN_RE_CS):
         m = rx.search(text)
@@ -244,6 +274,9 @@ def normalize_answer(s: str) -> str:
         return ""
     s = s.lower()
     s = _NUM_COMMA.sub("", s)          # 2,598,960 -> 2598960
+    # LaTeX fractions: \frac{1}{4} must equal the gold 1/4 (turbo answered
+    # \(\frac{1}{4}\) on three T4 reasoning rows and scored 0)
+    s = re.sub(r"\\d?frac\{([^{}]+)\}\{([^{}]+)\}", r"\1/\2", s)
     s = s.replace("\\(", "").replace("\\)", "")
     s = re.sub(r"[*_`~#>]+", " ", s)
     s = re.sub(r"[“”‘’«»]", "", s)
