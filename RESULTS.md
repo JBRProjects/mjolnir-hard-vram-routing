@@ -14,16 +14,27 @@ worked-example leakage — audited by `analysis/check_fewshot.py`) and scored wi
 `--match strict`. **The bare-prompt numbers in §2.4–§2.7 are retained as the
 legacy/negative result and are superseded by this section.**
 
+> **Uniform re-scoring (2026-12-31).** A hand audit of the T4 data found scorer
+> biases (extraction anchoring inside `<think>` traces, LaTeX fractions, and
+> one wrong gold answer keyed 12 instead of 48). The fixes were made in the
+> extractors/gold data — never as per-row hand corrections — and **every**
+> dataset was then re-scored with the same code (`scoring/scores_t4.jsonl`,
+> `scores_v2_fewshot*.jsonl`, `scores_v2.jsonl`, `scores_v2_legacy.jsonl`,
+> `scores_v3pilot.jsonl`), with all snapshots/baselines regenerated from them.
+> Rows whose think trace never closed (no final answer emitted) score 0
+> uniformly. Headline conclusions are unchanged; individual table values moved
+> by at most a few tier-runs (few-shot: 6/540; T4: 15/540).
+
 ### Framing audit (`analysis/framing_compare.md`)
 
 | collection | tier | standard Q | strict Q | mean chars | multi-choice % | invented question % |
 |---|---|---|---|---|---|---|
-| raw (bare prompt) | turbo | 0.798 | 0.592 | 483 | 2.2 | 0.6 |
+| raw (bare prompt) | turbo | 0.820 | 0.620 | 483 | 2.2 | 0.6 |
 | raw (bare prompt) | vector | 0.503 | 0.248 | 497 | 0.0 | 6.1 |
-| raw (bare prompt) | ultra | 0.906 | 0.550 | 394 | 5.6 | 17.2 |
-| few-shot frame | turbo | 0.931 | 0.931 | 74 | 0.0 | 0.0 |
-| few-shot frame | vector | 0.975 | 0.975 | 108 | 0.0 | 0.0 |
-| few-shot frame | ultra | 0.991 | 0.991 | 227 | 0.0 | 0.0 |
+| raw (bare prompt) | ultra | 0.906 | 0.539 | 394 | 5.6 | 17.2 |
+| few-shot frame | turbo | 0.936 | 0.936 | 74 | 0.0 | 0.0 |
+| few-shot frame | vector | 0.980 | 0.980 | 108 | 0.0 | 0.0 |
+| few-shot frame | ultra | 0.980 | 0.980 | 227 | 0.0 | 0.0 |
 
 Calibration, not the system-role channel, is the operative factor: with the
 frame in the prompt, outputs collapse from ~400–500 characters of continuation
@@ -50,14 +61,14 @@ hardware, engine and temperature.
 
 | tier | avg latency (s) | median (s) | factual_qa | reasoning | code_gen | overall (strict) |
 |---|---|---|---|---|---|---|
-| turbo | 16.7 | 16.3 | 0.950 | 0.917 | 0.925 | 0.931 |
-| vector | 37.1 | 34.2 | 0.983 | 0.967 | 0.974 | 0.975 |
-| ultra | 31.6 | 32.4 | 1.000 | 0.983 | 0.990 | 0.991 |
+| turbo | 16.7 | 16.3 | 0.950 | 0.933 | 0.925 | 0.936 |
+| vector | 37.1 | 34.2 | 0.983 | 0.983 | 0.974 | 0.980 |
+| ultra | 31.6 | 32.4 | 1.000 | 0.983 | 0.957 | 0.980 |
 
 Vector's mean includes one 586.7 s server stall on a 50-character output
 (`v2_119_code_gen`); no legacy row exceeded 120 s. Use the median for cost
-claims. The oracle picks turbo for 167/180 prompts (92.8%), vector for 10 and
-ultra for 3 — with calibrated prompts the eval set is close to saturated.
+claims. The oracle picks turbo for 166/180 prompts (92.2%), vector for 10 and
+ultra for 4 — with calibrated prompts the eval set is close to saturated.
 
 ### Held-out baselines (`analysis/baselines_fewshot.md`)
 
@@ -74,7 +85,7 @@ setup); always-X policies never switch.
 | always-ultra | 0.995 [0.986, 1.000] | 32020.8 | 100.0 |
 | static task rule (+ switches) | 0.958 [0.903, 1.000] | 33977.9 | −50.0 |
 | verified cascade (+ recorded switch) | 0.903 [0.815, 0.977] | 30226.8 | −275.0 |
-| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 18458.8 | −300.0 |
+| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 19508.8 | −300.0 |
 | oracle (ceiling) | 0.995 [0.986, 1.000] | 18575.2 | 100.0 |
 | oracle (+ switches) | 0.995 [0.986, 1.000] | 20258.4 | 100.0 |
 
@@ -93,10 +104,10 @@ the only axis where the cheap tiers win.
 
 | variant | turbo | vector | ultra | changed tier-runs |
 |---|---|---|---|---|
-| v2 (standard) | 0.931 | 0.975 | 0.991 | 0 |
-| v2 strict | 0.931 | 0.975 | 0.991 | 0 |
-| v2 no-repair | 0.931 | 0.975 | 0.991 | 0 |
-| v2 strict + no-repair | 0.931 | 0.975 | 0.991 | 0 |
+| v2 (standard) | 0.936 | 0.980 | 0.980 | 0 |
+| v2 strict | 0.936 | 0.980 | 0.980 | 0 |
+| v2 no-repair | 0.936 | 0.980 | 0.980 | 0 |
+| v2 strict + no-repair | 0.936 | 0.980 | 0.980 | 0 |
 
 All four variants are now identical: neither the lenient fallbacks nor
 `repair_code` change a single tier-run. Both fixes were needed only because the
@@ -621,18 +632,18 @@ standard variant reproduces the committed `scoring/scores_v2.jsonl` exactly
 
 | variant | turbo | vector | ultra | changed tier-runs |
 |---|---|---|---|---|
-| v2 (standard) | 0.797 | 0.503 | 0.906 | 0 |
-| v2 strict | 0.592 | 0.248 | 0.550 | 147 |
-| v2 no-repair | 0.774 | 0.472 | 0.889 | 15 |
-| v2 strict + no-repair | 0.568 | 0.217 | 0.534 | 162 |
+| v2 (standard) | 0.820 | 0.503 | 0.906 | 0 |
+| v2 strict | 0.620 | 0.248 | 0.539 | 148 |
+| v2 no-repair | 0.796 | 0.472 | 0.889 | 15 |
+| v2 strict + no-repair | 0.596 | 0.217 | 0.523 | 163 |
 
 These figures were regenerated after the metric corrections (number words,
 bold question trimming); the surrounding prose still describes the earlier
 snapshot and is kept only as historical commentary.
 
-Per-task, strict matching drops factual_qa from 0.917 / 0.733 / 0.917 to
-0.383 / 0.300 / 0.133 and reasoning from 0.783 / 0.550 / 0.817 to
-0.733 / 0.250 / 0.550 — the lenient matcher was carrying most of the QA headroom.
+Per-task, strict matching drops factual_qa from 0.950 / 0.817 / 0.933 to
+0.383 / 0.350 / 0.100 and reasoning from 0.850 / 0.550 / 0.817 to
+0.817 / 0.250 / 0.550 — the lenient matcher was carrying most of the QA headroom.
 `repair_code` accounts for 15 tier-runs: without it, code_gen is
 0.588 / 0.050 / 0.918 versus 0.659 / 0.143 / 0.968. Ultra's code score remains
 high (0.918) without repair, so the 0.968 headline is not mainly a repair
@@ -667,22 +678,22 @@ completions with the current scorer (`scoring/scores_t4.jsonl`) gives:
 
 | tier | factual_qa | reasoning | code_gen | overall | avg latency (s) |
 |---|---|---|---|---|---|
-| turbo (Qwen2.5-3B-Instruct) | 1.000 | 0.900 | 0.967 | 0.956 | 0.7 |
-| vector (DeepSeek-R1-Qwen3-8B) | 1.000 | 0.967 | 0.956 | 0.974 | 13.5 |
-| ultra (Qwythos-9B) | 0.917 | 0.983 | 0.901 | 0.934 | 10.7 |
+| turbo (Qwen2.5-3B-Instruct) | 1.000 | 0.950 | 0.967 | 0.972 | 0.7 |
+| vector (DeepSeek-R1-Qwen3-8B) | 1.000 | 0.983 | 0.956 | 0.980 | 13.5 |
+| ultra (Qwythos-9B) | 0.967 | 0.983 | 0.935 | 0.962 | 10.7 |
 
 Held-out test split (54 prompts, re-scored):
 
 | policy | quality | avg cost (s) |
 |---|---|---|
 | random (floor, mean of tiers) | 0.964 | 10.5 |
-| always-turbo | 0.981 | 0.7 |
+| always-turbo | 0.963 | 0.7 |
 | always-vector | 0.977 | 17.6 |
-| always-ultra | 0.934 | 13.1 |
-| oracle | 1.000 | 1.4 |
+| always-ultra | 0.952 | 13.1 |
+| oracle | 1.000 | 1.5 |
 
-The oracle picks turbo on 172/180 prompts; turbo fails exactly **1 of 54**
-test rows (the oracle rescues it with ultra, for 1.4 s average). With proper
+The oracle picks turbo on 174/180 prompts; turbo fails exactly **2 of 54**
+test rows (the oracle still reaches 1.000, at 1.5 s average cost). With proper
 chat framing the instruct/reasoning models saturate the v2 set just as the
 few-shot local collection did — but the cost ordering inverts: the cheapest
 tier is now also the best-value one by a wide margin (0.7 s vs 10.7-17.6 s),
@@ -691,8 +702,8 @@ reasoning models spend their budget thinking.
 
 Reading: saturation is not an artefact of the local engine, the bare-prompt
 framing, or the specific weights — it reproduces across three collections.
-Per-query routing quality headroom on this task set is at most ~0.02 (the
-single turbo failure), inside any reasonable confidence interval. A routing
+Per-query routing quality headroom on this task set is at most ~0.04 (the
+two turbo failures), inside any reasonable confidence interval. A routing
 result needs a harder eval set (issue #3), not more routers.
 
 #### 2.9 Eval v3 pilot calibration (issue #3, live run 2026-12-31)
@@ -716,7 +727,7 @@ for routing: only **1 of 45 items defeats all three tiers** (the binary-addition
 factual item, to be revised or dropped), and every slice has 3 items where
 turbo fails and the oracle rescues it with a different tier. Oracle-vs-cheapest
 headroom is +0.286 (code), +0.200 (factual) and +0.200 (reasoning); the oracle
-distribution is turbo 31 / vector 9 / ultra 5, versus 92.8% turbo on the
+distribution is turbo 31 / vector 9 / ultra 5, versus 92.2% turbo on the
 saturated v2 set. In other words the tiers are *complementary* per item rather
 than one tier dominating — exactly the structure a router can exploit, and
 absent from v2. A paired bootstrap over the 45 rows (10,000 resamples,

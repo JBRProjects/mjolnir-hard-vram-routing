@@ -15,9 +15,9 @@ Prompts: 180 (test split: 54)
 
 | task | turbo | vector | ultra |
 |---|---|---|---|
-| code_gen | 0.925 | 0.974 | 0.990 |
+| code_gen | 0.925 | 0.974 | 0.957 |
 | factual_qa | 0.950 | 0.983 | 1.000 |
-| reasoning | 0.917 | 0.967 | 0.983 |
+| reasoning | 0.933 | 0.983 | 0.983 |
 
 ### Oracle tier distribution
 
@@ -52,15 +52,15 @@ Cost-aware learned router: lambda=0.05 selected on the training split (budget 22
 | learned | 16890.1 | 0.897 | -300.0% |
 | oracle | 18575.2 | 0.995 | 100.0% |
 | cascade (verified gate + tier switch) | 30226.8 | 0.903 | -275.0% |
-| learned (cost-aware, budgeted) | 17898.0 | 0.897 | -300.0% |
+| learned (cost-aware, budgeted) | 18106.9 | 0.897 | -300.0% |
 
 ### Cost-aware learned router: quality/cost frontier (sklearn-logreg (n=378))
 
 | cost penalty lambda | avg cost (ms) | quality | tier mix |
 |---|---|---|---|
-| 0.00 | 32213.9 | 0.995 | turbo:0, vector:2, ultra:52 |
-| 0.05 | 17898.0 | 0.897 | turbo:51, vector:3, ultra:0 |
-| 0.10 | 16524.4 | 0.897 | turbo:54, vector:0, ultra:0 |
+| 0.00 | 41662.2 | 0.971 | turbo:0, vector:36, ultra:18 |
+| 0.05 | 18106.9 | 0.897 | turbo:49, vector:5, ultra:0 |
+| 0.10 | 17071.7 | 0.897 | turbo:52, vector:2, ultra:0 |
 | 0.20 | 16524.4 | 0.897 | turbo:54, vector:0, ultra:0 |
 | 0.40 | 16524.4 | 0.897 | turbo:54, vector:0, ultra:0 |
 | 0.80 | 16524.4 | 0.897 | turbo:54, vector:0, ultra:0 |

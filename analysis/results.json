@@ -1,11 +1,11 @@
 {
  "ablation": [
   {
-   "agreement": 0.8518518518518519,
-   "capture": 45.5670103092784,
-   "cost_ms": 22012.07819444439,
+   "agreement": 0.8333333333333334,
+   "capture": 38.14432989690728,
+   "cost_ms": 21466.57060925921,
    "n_features": 2,
-   "quality": 0.8287037037037037,
+   "quality": 0.8101851851851852,
    "subset": "length only"
   },
   {
@@ -25,31 +25,31 @@
    "subset": "surface ratios only"
   },
   {
-   "agreement": 0.8333333333333334,
-   "capture": 38.14432989690728,
-   "cost_ms": 21466.57060925921,
+   "agreement": 0.8148148148148148,
+   "capture": 30.721649484536126,
+   "cost_ms": 20756.972903703743,
    "n_features": 7,
-   "quality": 0.8101851851851852,
+   "quality": 0.7916666666666666,
    "subset": "all features"
   }
  ],
  "frontier": [
   {
-   "cost_ms": 50361.614,
+   "cost_ms": 39884.549,
    "lambda": 0.0,
    "mix": {
-    "turbo": 0,
-    "ultra": 54,
+    "turbo": 18,
+    "ultra": 36,
     "vector": 0
    },
-   "quality": 0.890432
+   "quality": 0.908951
   },
   {
-   "cost_ms": 35868.274,
+   "cost_ms": 30698.961,
    "lambda": 0.05,
    "mix": {
-    "turbo": 27,
-    "ultra": 27,
+    "turbo": 36,
+    "ultra": 18,
     "vector": 0
    },
    "quality": 0.908951
@@ -65,11 +65,11 @@
    "quality": 0.908951
   },
   {
-   "cost_ms": 23542.228,
+   "cost_ms": 22549.271,
    "lambda": 0.2,
    "mix": {
-    "turbo": 49,
-    "ultra": 5,
+    "turbo": 51,
+    "ultra": 3,
     "vector": 0
    },
    "quality": 0.791667
@@ -106,9 +106,9 @@
   }
  ],
  "oracle_distribution": {
-  "turbo": 145,
-  "ultra": 28,
-  "vector": 7
+  "turbo": 148,
+  "ultra": 26,
+  "vector": 6
  },
  "per_task_quality": {
   "code_gen": {
@@ -122,7 +122,7 @@
    "vector": 0.816667
   },
   "reasoning": {
-   "turbo": 0.783333,
+   "turbo": 0.85,
    "ultra": 0.816667,
    "vector": 0.55
   }

@@ -14,17 +14,17 @@ TIERS = ["turbo", "vector", "ultra"]
 
 # published values (RESULTS 2.8), rounded as printed there
 EXPECTED_PER_TASK = {
-    "factual_qa": {"turbo": 1.000, "vector": 1.000, "ultra": 0.917},
-    "reasoning": {"turbo": 0.900, "vector": 0.967, "ultra": 0.983},
-    "code_gen": {"turbo": 0.967, "vector": 0.956, "ultra": 0.901},
+    "factual_qa": {"turbo": 1.000, "vector": 1.000, "ultra": 0.967},
+    "reasoning": {"turbo": 0.950, "vector": 0.983, "ultra": 0.983},
+    "code_gen": {"turbo": 0.967, "vector": 0.956, "ultra": 0.935},
 }
-EXPECTED_OVERALL = {"turbo": 0.956, "vector": 0.974, "ultra": 0.934}
+EXPECTED_OVERALL = {"turbo": 0.972, "vector": 0.980, "ultra": 0.962}
 EXPECTED_TEST = {  # (quality, avg cost s)
     "random": (0.964, 10.5),
-    "always-turbo": (0.981, 0.7),
+    "always-turbo": (0.963, 0.7),
     "always-vector": (0.977, 17.6),
-    "always-ultra": (0.934, 13.1),
-    "oracle": (1.000, 1.4),
+    "always-ultra": (0.952, 13.1),
+    "oracle": (1.000, 1.5),
 }
 TOL_Q, TOL_C = 0.002, 0.15
 
@@ -74,8 +74,8 @@ def main():
             problems.append(f"test {name} cost: {gc:.1f}s != {ec:.1f}s")
 
     turbo_fails = sum(1 for r in test if q(r, "turbo") < 0.5)
-    if turbo_fails != 1:
-        problems.append(f"turbo test failures: {turbo_fails} != 1")
+    if turbo_fails != 2:
+        problems.append(f"turbo test failures: {turbo_fails} != 2")
 
     if problems:
         print("T4 NUMBERS DRIFT:")

@@ -18,13 +18,13 @@
      "vector": 0.816667
     },
     "reasoning": {
-     "turbo": 0.783333,
+     "turbo": 0.85,
      "ultra": 0.816667,
      "vector": 0.55
     }
    },
    "tier": {
-    "turbo": 0.7975,
+    "turbo": 0.819722,
     "ultra": 0.906019,
     "vector": 0.503333
    }
@@ -51,28 +51,28 @@
      "vector": 0.816667
     },
     "reasoning": {
-     "turbo": 0.783333,
+     "turbo": 0.85,
      "ultra": 0.816667,
      "vector": 0.55
     }
    },
    "tier": {
-    "turbo": 0.773889,
+    "turbo": 0.796111,
     "ultra": 0.889352,
     "vector": 0.472222
    }
   },
   "v2 strict": {
    "changed_by_task": {
-    "factual_qa": 110,
-    "reasoning": 37
+    "factual_qa": 112,
+    "reasoning": 36
    },
    "changed_by_tier": {
-    "turbo": 37,
-    "ultra": 64,
+    "turbo": 36,
+    "ultra": 66,
     "vector": 46
    },
-   "changed_runs": 147,
+   "changed_runs": 148,
    "task": {
     "code_gen": {
      "turbo": 0.659167,
@@ -81,33 +81,33 @@
     },
     "factual_qa": {
      "turbo": 0.383333,
-     "ultra": 0.133333,
+     "ultra": 0.1,
      "vector": 0.35
     },
     "reasoning": {
-     "turbo": 0.733333,
+     "turbo": 0.816667,
      "ultra": 0.55,
      "vector": 0.25
     }
    },
    "tier": {
-    "turbo": 0.591944,
-    "ultra": 0.550463,
+    "turbo": 0.619722,
+    "ultra": 0.539352,
     "vector": 0.247778
    }
   },
   "v2 strict + no-repair": {
    "changed_by_task": {
     "code_gen": 15,
-    "factual_qa": 110,
-    "reasoning": 37
+    "factual_qa": 112,
+    "reasoning": 36
    },
    "changed_by_tier": {
-    "turbo": 42,
-    "ultra": 68,
+    "turbo": 41,
+    "ultra": 70,
     "vector": 52
    },
-   "changed_runs": 162,
+   "changed_runs": 163,
    "task": {
     "code_gen": {
      "turbo": 0.588333,
@@ -116,18 +116,18 @@
     },
     "factual_qa": {
      "turbo": 0.383333,
-     "ultra": 0.133333,
+     "ultra": 0.1,
      "vector": 0.35
     },
     "reasoning": {
-     "turbo": 0.733333,
+     "turbo": 0.816667,
      "ultra": 0.55,
      "vector": 0.25
     }
    },
    "tier": {
-    "turbo": 0.568333,
-    "ultra": 0.533796,
+    "turbo": 0.596111,
+    "ultra": 0.522685,
     "vector": 0.216667
    }
   }

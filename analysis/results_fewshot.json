@@ -35,32 +35,32 @@
  ],
  "frontier": [
   {
-   "cost_ms": 32213.928,
+   "cost_ms": 41662.176,
    "lambda": 0.0,
    "mix": {
     "turbo": 0,
-    "ultra": 52,
-    "vector": 2
+    "ultra": 18,
+    "vector": 36
    },
-   "quality": 0.99537
+   "quality": 0.970679
   },
   {
-   "cost_ms": 17898.02,
+   "cost_ms": 18106.91,
    "lambda": 0.05,
    "mix": {
-    "turbo": 51,
+    "turbo": 49,
     "ultra": 0,
-    "vector": 3
+    "vector": 5
    },
    "quality": 0.896605
   },
   {
-   "cost_ms": 16524.395,
+   "cost_ms": 17071.668,
    "lambda": 0.1,
    "mix": {
-    "turbo": 54,
+    "turbo": 52,
     "ultra": 0,
-    "vector": 0
+    "vector": 2
    },
    "quality": 0.896605
   },
@@ -113,7 +113,7 @@
  "per_task_quality": {
   "code_gen": {
    "turbo": 0.925,
-   "ultra": 0.990278,
+   "ultra": 0.956944,
    "vector": 0.973611
   },
   "factual_qa": {
@@ -122,9 +122,9 @@
    "vector": 0.983333
   },
   "reasoning": {
-   "turbo": 0.916667,
+   "turbo": 0.933333,
    "ultra": 0.983333,
-   "vector": 0.966667
+   "vector": 0.983333
   }
  },
  "policies": {
@@ -155,7 +155,7 @@
   },
   "learned (cost-aware, budgeted)": {
    "capture_pct": -300.0,
-   "cost_ms": 17898.02,
+   "cost_ms": 18106.91,
    "quality": 0.896605
   },
   "oracle": {

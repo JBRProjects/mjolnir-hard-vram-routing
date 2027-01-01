@@ -35,13 +35,13 @@ lenient matcher credited gold words inside those continuations. This engine's
 chat endpoint ignores system messages, so the instruction had to be delivered
 in the prompt itself. Two worked examples per task plus turn-end stop tokens
 cut outputs from $\sim$400--500 to 74--227 characters and changed strict
-quality from 0.592 / 0.248 / 0.550 to 0.931 / 0.975 / 0.991 for
+quality from 0.620 / 0.248 / 0.539 to 0.936 / 0.980 / 0.980 for
 turbo / vector / ultra. Two further metric repairs (number words mapped to
 digits, and markdown-bold invented questions trimmed) completed the audit,
 and eighteen distinct trials that failed from \texttt{<think>}-first or
 truncated output were patched after regeneration, the last two using
 the native ``thinking off'' token prefix. With the repairs applied ultra
-is clearly strongest in the final patched dataset. On the held-out 54 prompts
+and vector tie at the top in the final patched dataset (0.980 each). On the held-out 54 prompts
 the random floor is 0.971
 against an oracle ceiling of 0.995, \textbf{always-ultra matches the ceiling
 (0.995)} at 32.0~s, and the verified cascade captures \textbf{$-$275\%} of
@@ -232,8 +232,8 @@ reasoning & v2 (gold answer) & 0.400 & 0.417 & \textbf{0.600} \\
 Under v1, turbo led ultra on reasoning 0.525 vs 0.258 purely because of
 markdown formatting; under v2, ultra leads 0.600 vs 0.400. On the fresh v2 set,
 per-task quality over 180 prompts is: code 0.659 / 0.143 / \textbf{0.968};
-reasoning 0.783 / 0.550 / \textbf{0.817}; factual 0.917 / 0.733 / 0.917. The
-oracle picks turbo on 146/180 (81.1\%), ultra on 28 (15.6\%) and vector on 6
+reasoning 0.850 / 0.550 / \textbf{0.817}; factual 0.950 / 0.817 / 0.933. The
+oracle picks turbo on 148/180 (82.2\%), ultra on 26 (14.4\%) and vector on 6
 (3.3\%).
 
 \subsection{The eval set manufactured the first result}
@@ -263,8 +263,8 @@ instruction as two worked examples in the prompt plus turn-end stop tokens
 collection & turbo & vector & ultra & mean chars \\
 \midrule
 bare, lenient & 0.798 & 0.503 & 0.906 & 483 / 497 / 394 \\
-bare, strict & 0.592 & 0.248 & 0.550 & --- \\
-framed, strict & 0.931 & 0.975 & 0.991 & 74 / 108 / 227 \\
+bare, strict & 0.620 & 0.248 & 0.539 & --- \\
+framed, strict & 0.936 & 0.980 & 0.980 & 74 / 108 / 227 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -284,7 +284,7 @@ prefix, 1024-token cap). Seventeen are ultra runs and one is turbo; no vector
 run was patched. These rows were selected because they failed and were generated
 under different protocols; ``patched'' does not mean the original frame with only
 thinking disabled. Without the repairs ultra scores 0.902 and vector 0.975, so
-the reported 0.991 is a property of the final patched dataset.
+the reported 0.980 is a property of the final patched dataset.
 
 \section{Routing results as an instantiation}
 \label{sec:results}
@@ -303,7 +303,7 @@ cascade (confidence gate) & 26,981.9 & 0.934 & $-150.0\%$ \\
 cascade (verified gate) & 29,390.9 & 0.903 & $-275.0\%$ \\
 cascade (verified + switch) & 30,226.8 & 0.903 & $-275.0\%$ \\
 learned (oracle-tier classifier) & 16,890.1 & 0.897 & $-300.0\%$ \\
-learned (cost-aware, budgeted) & 17,898.0 & 0.897 & $-300.0\%$ \\
+learned (cost-aware, budgeted) & 18,106.9 & 0.897 & $-300.0\%$ \\
 oracle & 18,575.2 & 0.995 & 100\% (ceiling) \\
 \bottomrule
 \end{tabular}
@@ -313,7 +313,7 @@ oracle & 18,575.2 & 0.995 & 100\% (ceiling) \\
 The cheap tier is now accurate enough that \emph{random} tier selection scores
 0.971 against a ceiling of 0.995; the remaining gap is 0.024 quality points.
 Routers that add latency without adding quality score below the floor. The
-oracle picks turbo on 167/180 prompts and the task-type and cost-aware features
+oracle picks turbo on 166/180 prompts and the task-type and cost-aware features
 have almost nothing left to discriminate. This is the opposite of the
 bare-prompt result and the strongest instance of the paper's thesis: the
 measurement setup decided the routing conclusion twice.
@@ -331,7 +331,7 @@ always-vector & 0.971 [0.923, 1.000] & 42,805.7 & 0.0\% \\
 always-ultra & 0.995 [0.986, 1.000] & 32,020.8 & 100.0\% \\
 static rule + switches & 0.958 [0.903, 1.000] & 33,977.9 & $-50.0\%$ \\
 verified cascade (+ switch) & 0.903 [0.815, 0.977] & 30,226.8 & $-275.0\%$ \\
-learned cost-aware + switches & 0.897 [0.813, 0.968] & 18,458.8 & $-300.0\%$ \\
+learned cost-aware + switches & 0.897 [0.813, 0.968] & 19,508.8 & $-300.0\%$ \\
 oracle & 0.995 [0.986, 1.000] & 18,575.2 & 100.0\% \\
 oracle + switches & 0.995 [0.986, 1.000] & 20,258.4 & 100.0\% \\
 \bottomrule
@@ -346,7 +346,7 @@ always-X policies never switch.}
 (0.995) at 32.0~s. The paired bootstrap difference (cascade $-$ always-ultra)
 is $-0.093$ with 95\% CI $[-0.185,-0.019]$; unlike earlier rounds this interval
 excludes zero, so the router is significantly worse than running ultra alone.
-Over all 180 prompts ultra is strongest (0.991). Because the floor is 0.971
+Over all 180 prompts ultra and vector tie at 0.980. Because the floor is 0.971
 and the ceiling 0.995, the capture statistic is negative for most policies ---
 a saturation property of this eval set, not evidence that routing is harmful.
 The cheap turbo tier is the practical choice where cost dominates; the
@@ -385,8 +385,8 @@ engine binary dates from 2026-11-19, between collection days, and no historical
 hash was archived.
 
 Unlike the legacy bare-prompt run, vector's rejections here are not evidence of
-intrinsic weakness: on the framed data vector is strong (0.975 strict over 180
-prompts, 0.974 on code) while ultra is strongest overall (0.991). The legacy
+intrinsic weakness: on the framed data vector is strong (0.980 strict over 180
+prompts, 0.974 on code) while ultra ties vector overall (0.980). The legacy
 run --- 8 vector
 attempts, 0 acceptances, final tiers turbo 46/54 and ultra 8/54 --- is archived
 in \texttt{RESULTS.md}.
@@ -402,11 +402,11 @@ temperature 0.6, a fixed seed and no per-row repairs
 (\texttt{colab/t4\_full\_run.ipynb}, RESULTS 2.8). This dataset is not
 cost-comparable to the local collections; it tests the quality claim under a
 different protocol. Re-scored with the same metric, the tiers reach
-0.934--0.974 overall; on the held-out split random routing scores 0.964,
-always-turbo 0.981 at 0.7~s (the 3B instruct model is 15--25$\times$ faster than
-the reasoning tiers on this GPU), and the oracle 1.000 at 1.4~s --- turbo fails
-exactly 1 of 54 held-out rows, so the routing headroom over the trivial
-always-cheapest policy is 0.019 quality points. Saturation therefore reproduces
+0.962--0.980 overall; on the held-out split random routing scores 0.964,
+always-turbo 0.963 at 0.7~s (the 3B instruct model is 15--25$\times$ faster than
+the reasoning tiers on this GPU), and the oracle 1.000 at 1.5~s --- turbo fails
+exactly 2 of 54 held-out rows, so the routing headroom over the trivial
+always-cheapest policy is 0.037 quality points. Saturation therefore reproduces
 across three collections (different models, engines, framings and sampling),
 which is the robustness evidence for the negative result: on this task set
 there is no measurable per-query routing gain to capture, and a harder eval set
@@ -423,7 +423,7 @@ edge-case unit tests, collected live at the primary few-shot operating point
 0.93--0.95 on v2), no single expensive tier dominates (vector is perfect on
 reasoning at 1.000 but weakest on factual at 0.667), and only 1 of 45 items
 defeats all tiers. The tiers are \emph{complementary per item}: the oracle
-distribution is turbo~31 / vector~9 / ultra~5, against 92.8\% turbo on v2.
+distribution is turbo~31 / vector~9 / ultra~5, against 92.2\% turbo on v2.
 Paired bootstrap (10,000 resamples) puts oracle $-$ always-turbo at
 \textbf{+0.228 quality, 95\% CI [+0.117, +0.352]} --- the interval excludes
 zero despite the small pilot, with per-slice headroom of +0.286 (code), +0.200
@@ -447,8 +447,8 @@ role here is to bound that claim, not to make it.
   (0.971) is close to the ceiling (0.995); split not group-aware (62
   train--test pairs $>0.8$ similarity). Routing conclusions from this gap are
   fragile.
-\item \textbf{Framing sensitivity.} The same tiers score 0.592 / 0.248 / 0.550
-  bare and 0.931 / 0.975 / 0.991 framed under strict matching; the ranking
+\item \textbf{Framing sensitivity.} The same tiers score 0.620 / 0.248 / 0.539
+  bare and 0.936 / 0.980 / 0.980 framed under strict matching; the ranking
 depends on the token budget. No claim is
   made about other prompt formats or engines.
 \item \textbf{Verifier not deployable.} Code acceptance uses the dataset's

@@ -3,7 +3,7 @@
  "task": {
   "code_gen": {
    "turbo": 0.925,
-   "ultra": 0.990278,
+   "ultra": 0.956944,
    "vector": 0.973611
   },
   "factual_qa": {
@@ -12,9 +12,9 @@
    "vector": 0.983333
   },
   "reasoning": {
-   "turbo": 0.916667,
+   "turbo": 0.933333,
    "ultra": 0.983333,
-   "vector": 0.966667
+   "vector": 0.983333
   }
  },
  "tier": {
@@ -24,8 +24,8 @@
    "mean_chars": 74.1,
    "mean_latency_ms": 16708.3,
    "multichoice_pct": 0.0,
-   "standard": 0.930556,
-   "strict": 0.930556
+   "standard": 0.936111,
+   "strict": 0.936111
   },
   "ultra": {
    "continuation_pct": 0.0,
@@ -33,8 +33,8 @@
    "mean_chars": 227.0,
    "mean_latency_ms": 37217.8,
    "multichoice_pct": 0.0,
-   "standard": 0.991204,
-   "strict": 0.991204
+   "standard": 0.980093,
+   "strict": 0.980093
   },
   "vector": {
    "continuation_pct": 0.0,
@@ -42,8 +42,8 @@
    "mean_chars": 107.6,
    "mean_latency_ms": 37098.6,
    "multichoice_pct": 0.0,
-   "standard": 0.974537,
-   "strict": 0.974537
+   "standard": 0.980093,
+   "strict": 0.980093
   }
  },
  "tiers": [

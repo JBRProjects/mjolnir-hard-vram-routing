@@ -14,7 +14,7 @@ Rows without a switch suffix are generation-only (tier assumed resident). Rows m
 | static task rule (prompt-derived) | 0.958 [0.903, 1.000] | 30674.2 | -50.0% |
 | static task rule (+ switches) | 0.958 [0.903, 1.000] | 33977.9 | -50.0% |
 | verified cascade (+ recorded switch) | 0.903 [0.815, 0.977] | 30226.8 | -275.0% |
-| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 18458.8 | -300.0% |
+| learned cost-aware (+ switches) | 0.897 [0.813, 0.968] | 19508.8 | -300.0% |
 | oracle (ceiling) | 0.995 [0.986, 1.000] | 18575.2 | 100.0% |
 | oracle (+ switches) | 0.995 [0.986, 1.000] | 20258.4 | 100.0% |
 
