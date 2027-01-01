@@ -1,6 +1,7 @@
 \documentclass[11pt]{article}
 \usepackage{amsmath}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
@@ -53,7 +54,7 @@ continuation prior, a saturated held-out gap, judge-based secondary metrics
 that failed (chat judge: 29/60 parsable verdicts, kappa 0.009), and latency
 drift between collection days that is largely machine state. We contribute an
 auditable, integrity-checked measurement pipeline
-(\texttt{analysis/check\_fewshot.py}, \texttt{framing\_compare.py}) and a
+(\texttt{analysis/\allowbreak check\_fewshot.py}, \texttt{framing\_\allowbreak compare.py}) and a
 routing instantiation whose headline effect is smaller than the measurement
 lessons.
 \end{abstract}
@@ -124,8 +125,8 @@ engine is CPU-only (GPU flags are accepted as no-ops), so the fixed budget is
 system RAM, not VRAM.
 
 \begin{table}[t]
-\centering\small
-\begin{tabular}{llllrrr}
+\centering\footnotesize
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{2.8cm}rrrr@{}}
 \toprule
 tier & class & architecture & ctx & avg (s) & median (s) & tok/s \\
 \midrule
@@ -530,10 +531,13 @@ no external agreement number is claimed.
 
 \section{Reproducibility}
 
-Collection: \texttt{harness/run\_cycle2.ps1}; scoring: \texttt{scoring/score.py};
-reports: \texttt{analysis/report.py}, \texttt{report\_cascade.py},
-\texttt{review\_baselines.py}, \texttt{metric\_ablation.py}; verification:
-\texttt{analysis/verify\_results.py}.
+\begin{itemize}
+\item Collection: \texttt{harness/run\_cycle2.ps1}
+\item Scoring: \texttt{scoring/score.py}
+\item Reports: \texttt{analysis/report.py}, \texttt{report\_cascade.py},
+  \texttt{review\_baselines.py}, \texttt{metric\_ablation.py}
+\item Verification: \texttt{analysis/verify\_results.py}
+\end{itemize}
 Unit checks and labelled mock pipelines run in CI without a GPU or API key.
 
 \begin{thebibliography}{99}
