@@ -172,11 +172,22 @@ def repair_code(code: str, fn=None) -> str:
         except SyntaxError:
             return None
         if fn:
+            if not any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == fn
+                       for n in tree.body):
+                return None
+            # Keep module-level imports and helper definitions alongside the
+            # target function: returning only the function's own segment
+            # silently drops `import heapq` (T4 merge_sorted scored 0/3 with
+            # NameError on every test) and any helper the function calls.
+            # Bare example calls/prints at module level are dropped.
+            keep = []
             for node in tree.body:
-                if isinstance(node, ast.FunctionDef) and node.name == fn:
+                if isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef,
+                                     ast.AsyncFunctionDef, ast.ClassDef)):
                     seg = ast.get_source_segment(src, node)
-                    return seg if seg else src
-            return None
+                    if seg:
+                        keep.append(seg)
+            return "\n\n".join(keep) if keep else src
         return src
 
     got = _pick(code)

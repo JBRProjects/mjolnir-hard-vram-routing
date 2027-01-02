@@ -114,6 +114,18 @@ def test_repair_code():
     check("valid code is unchanged", repair_code(good, "f") == good)
     broken = "def f(x):\n    retur"
     check("unrepairable code is returned as is", repair_code(broken, "f") == broken)
+    with_import = "import heapq\n\ndef merge_sorted(a, b):\n    return list(heapq.merge(a, b))"
+    fixed = repair_code(with_import, "merge_sorted")
+    check("module import survives repair", "import heapq" in fixed)
+    check("import-using candidate executes after repair",
+          score_code_exec(fixed, "merge_sorted",
+                          [{"args": [[1, 3], [2]], "expected": [1, 2, 3]},
+                           {"args": [[], [1]], "expected": [1]}]) == 1.0)
+    with_helper = ("def _dbl(x):\n    return 2 * x\n\n"
+                   "def f(x):\n    return _dbl(x) + 1\n\nprint(f(10))")
+    fixed = repair_code(with_helper, "f")
+    check("helper def survives repair, example call dropped",
+          "_dbl" in fixed and "print" not in fixed)
 
 
 def test_scorer_v2():
