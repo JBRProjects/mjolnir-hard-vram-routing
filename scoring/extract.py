@@ -181,7 +181,12 @@ def repair_code(code: str, fn=None) -> str:
             # NameError on every test) and any helper the function calls.
             # Bare example calls/prints at module level are dropped.
             keep = []
+            seen = set()
             for node in tree.body:
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    if node.name in seen:
+                        continue  # later redefinition (often the truncated repeat) loses
+                    seen.add(node.name)
                 if isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef,
                                      ast.AsyncFunctionDef, ast.ClassDef)):
                     seg = ast.get_source_segment(src, node)
