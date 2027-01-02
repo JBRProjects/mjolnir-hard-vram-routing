@@ -706,6 +706,17 @@ Per-query routing quality headroom on this task set is at most ~0.04 (the
 two turbo failures), inside any reasonable confidence interval. A routing
 result needs a harder eval set (issue #3), not more routers.
 
+Retry policy (all collections): headline scores are **first-attempt only**,
+scored uniformly. The few-shot collection's regenerated rows are labelled
+(`regen` field) and reported with/without repairs; the T4 collection has no
+repairs. For sensitivity only, the notebook carries an optional
+truncation-retry cell under a rule fixed in advance and applied to every tier
+identically: a row is retried exactly once at double token budget iff it is
+mechanically incomplete (error, empty, or unclosed `<think>`). On the T4 run
+that fires on 4 ultra rows and 0 turbo/vector rows — retrying only failures
+that look correctable, without a tier-uniform rule, would be selective, so
+retry outputs are never merged into headline scores.
+
 #### 2.9 Eval v3 pilot calibration (issue #3, live run 2026-12-31)
 
 45 items (15/task) at the primary few-shot operating point, one tier resident
