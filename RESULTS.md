@@ -679,8 +679,8 @@ completions with the current scorer (`scoring/scores_t4.jsonl`) gives:
 | tier | factual_qa | reasoning | code_gen | overall | avg latency (s) |
 |---|---|---|---|---|---|
 | turbo (Qwen2.5-3B-Instruct) | 1.000 | 0.950 | 0.967 | 0.972 | 0.7 |
-| vector (DeepSeek-R1-Qwen3-8B) | 1.000 | 0.983 | 0.956 | 0.980 | 13.5 |
-| ultra (Qwythos-9B) | 0.967 | 0.983 | 0.935 | 0.962 | 10.7 |
+| vector (DeepSeek-R1-Qwen3-8B) | 1.000 | 0.983 | 0.963 | 0.982 | 13.5 |
+| ultra (Qwythos-9B) | 0.967 | 0.983 | 0.951 | 0.967 | 10.7 |
 
 Held-out test split (54 prompts, re-scored):
 

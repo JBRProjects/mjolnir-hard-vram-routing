@@ -16,9 +16,9 @@ TIERS = ["turbo", "vector", "ultra"]
 EXPECTED_PER_TASK = {
     "factual_qa": {"turbo": 1.000, "vector": 1.000, "ultra": 0.967},
     "reasoning": {"turbo": 0.950, "vector": 0.983, "ultra": 0.983},
-    "code_gen": {"turbo": 0.967, "vector": 0.956, "ultra": 0.935},
+    "code_gen": {"turbo": 0.967, "vector": 0.963, "ultra": 0.951},
 }
-EXPECTED_OVERALL = {"turbo": 0.972, "vector": 0.980, "ultra": 0.962}
+EXPECTED_OVERALL = {"turbo": 0.972, "vector": 0.982, "ultra": 0.967}
 EXPECTED_TEST = {  # (quality, avg cost s)
     "random": (0.964, 10.5),
     "always-turbo": (0.963, 0.7),

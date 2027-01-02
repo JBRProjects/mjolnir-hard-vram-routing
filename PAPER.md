@@ -367,7 +367,7 @@ DeepSeek-R1-Qwen3-8B / Qwythos-9B), native chat framing with thinking enabled,
 temperature 0.6, fixed seed and no per-row repairs (`colab/t4_full_run.ipynb`,
 RESULTS 2.8). This dataset is not cost-comparable to the local collections; it
 tests the quality claim under a different protocol. Re-scored with the same
-metric, the tiers reach 0.962–0.980 overall; on the held-out split random
+metric, the tiers reach 0.967–0.982 overall; on the held-out split random
 routing scores 0.964, always-turbo 0.963 at 0.7 s (the 3B instruct model is
 15–25× faster than the reasoning tiers on this GPU), and the oracle 1.000 at
 1.4 s — turbo fails exactly 2 of 54 held-out rows, so the routing headroom over
